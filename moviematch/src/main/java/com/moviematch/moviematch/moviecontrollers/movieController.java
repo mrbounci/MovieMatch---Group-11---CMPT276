@@ -238,6 +238,8 @@ public class movieController {
         for (MovieInformation movie : movies) {
             movie.setMovieCount(0);
         }
+        List<Vote> sessionVotes = MovieVoteRepository.findBySessionId(Sid);
+        MovieVoteRepository.deleteAll(sessionVotes);
         MovieRepository.saveAll(movies);
         return "redirect:/Asessions/" + Sid + "/movies/main";
     }

@@ -1,0 +1,9 @@
+com\moviematch\moviematch\auth\LoginRequiredInterceptorTest.class
+com\moviematch\moviematch\auth\PasswordVerifierTest.class
+com\moviematch\moviematch\MoviematchApplicationTests.class
+com\moviematch\moviematch\reviews\MovieReviewCascadeTest.class
+com\moviematch\moviematch\reviews\MovieReviewCascadeTest$JpaOnlyConfiguration.class
+com\moviematch\moviematch\auth\CsrfSecurityTest.class
+com\moviematch\moviematch\auth\LoginControllerTest.class
+com\moviematch\moviematch\auth\LoginSessionTest.class
+com\moviematch\moviematch\reviews\MovieReviewControllerTest.class

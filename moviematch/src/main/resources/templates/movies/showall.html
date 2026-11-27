@@ -28,7 +28,7 @@
             <form method="post" th:if="${isAdmin or Asession.canBeManagedBy(currentUserId)}"
                   th:action="@{/Asessions/{Sid}/movies/reset(Sid=${AsessionId})}"
                   onsubmit="return confirm('Reset all votes in this session to 0?');">
-                <button type="submit" class="btn-secondary">Reset votes</button>
+                <button type="submit" class="btn-secondary">Reset All Votes</button>
             </form>
         </div>
         <p th:if="${#lists.isEmpty(movies)}">No movies have been submitted yet.</p>

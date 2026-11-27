@@ -26,9 +26,12 @@
             <a class="btn" th:href="@{/Asessions/{Sid}/movies/new(Sid=${AsessionId})}">Submit a movie</a>
             <!-- host or admin only -->
             <form method="post" th:if="${isAdmin or Asession.canBeManagedBy(currentUserId)}"
-                  th:action="@{/Asessions/{Sid}/movies/reset(Sid=${AsessionId})}"
-                  onsubmit="return confirm('Reset all votes in this session to 0?');">
+                th:action="@{/Asessions/{Sid}/movies/reset(Sid=${AsessionId})}"
+                onsubmit="return confirm('Reset all votes in this session to 0?');">
                 <button type="submit" class="btn-secondary">Reset All Votes</button>
+            </form>
+            <form method="post" th:action="@{/Asessions/{Sid}/movies/deletevote(Sid=${AsessionId})}">
+                <button type="submit" class="btn-secondary">Delete Your Vote</button>
             </form>
         </div>
         <p th:if="${#lists.isEmpty(movies)}">No movies have been submitted yet.</p>

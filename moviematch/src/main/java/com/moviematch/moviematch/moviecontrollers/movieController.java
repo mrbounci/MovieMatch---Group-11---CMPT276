@@ -195,22 +195,6 @@ public class movieController {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Movie not found"));
     }
 
-
-    /*@PostMapping("/Asessions/{Sid}/movies/{id}/vote")
-    public String voteMovie(@PathVariable long Sid, @PathVariable long id, HttpServletRequest request) {
-        MovieInformation movie = findMovieInformation(id);
-        if (movie.getSession() == null || movie.getSession().getUid() != Sid) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Movie not in this session");
-        }
-        Integer voter = CurrentUserAdvice.currentUserId(request);
-
-        Optional<Vote> existing = MovieVoteRepository.findBySessionIdAndUserId(Sid, voter);
-        movie.setMovieCount(movie.getMovieVoteCount() + 1);
-        MovieRepository.save(movie);
-        return "redirect:/Asessions/" + Sid + "/movies/main";
-   
-    }*/
-
     @PostMapping("/Asessions/{Sid}/movies/{id}/vote")
     public String voteMovie(@PathVariable long Sid, @PathVariable long id, HttpServletRequest request) {
         MovieInformation movie = findMovieInformation(id);
@@ -241,6 +225,23 @@ public class movieController {
         List<Vote> sessionVotes = MovieVoteRepository.findBySessionId(Sid);
         MovieVoteRepository.deleteAll(sessionVotes);
         MovieRepository.saveAll(movies);
+        return "redirect:/Asessions/" + Sid + "/movies/main";
+    }
+
+    @PostMapping("/Asessions/{Sid}/movies/deletevote")
+    public String deleteVotes(@PathVariable long Sid, HttpServletRequest request) {
+        Integer voter = CurrentUserAdvice.currentUserId(request);
+        Optional<Vote> existingVote = Optional.empty();
+        if (voter != null) {
+            existingVote = MovieVoteRepository.findBySessionIdAndUserId(Sid, voter.longValue());
+        }
+        if (existingVote.isPresent()) {
+            Long votedMovie = existingVote.get().getMovieId();
+            MovieInformation movie = findMovieInformation(votedMovie);
+            movie.setMovieCount(movie.getMovieVoteCount() - 1);
+            MovieVoteRepository.delete(existingVote.get());
+            MovieRepository.save(movie);
+        }
         return "redirect:/Asessions/" + Sid + "/movies/main";
     }
 }

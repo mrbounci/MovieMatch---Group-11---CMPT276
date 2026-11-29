@@ -17,6 +17,7 @@ import com.moviematch.moviematch.controllers.CurrentUserAdvice;
 import com.moviematch.moviematch.sessionmodels.SessionInformation;
 import com.moviematch.moviematch.sessionmodels.SessionRepository;
 import com.moviematch.moviematch.moviemodels.MovieRepository;
+import com.moviematch.moviematch.moviecontrollers.movieController;
 import com.moviematch.moviematch.tmdb.TmdbClient;
 
 @Controller
@@ -24,11 +25,13 @@ public class sessionController {
     private final MovieRepository MovieRepository;
     private final TmdbClient tmdbClient;
     private final SessionRepository SessionRepository;
+    private final movieController movieController;
 
-    public sessionController(SessionRepository SessionRepository, MovieRepository MovieRepository, TmdbClient tmdbClient) {
+    public sessionController(SessionRepository SessionRepository, MovieRepository MovieRepository, TmdbClient tmdbClient, movieController movieController) {
         this.SessionRepository = SessionRepository;
         this.MovieRepository = MovieRepository;
         this.tmdbClient = tmdbClient;
+        this.movieController = movieController;
     }
 
     @GetMapping("/Asessions/new")
@@ -62,7 +65,10 @@ public class sessionController {
     }
 
     @GetMapping("/Asessions/{id}")
-    public String showSession(@PathVariable long id, Model model) {
+    public String showSession(@PathVariable long id, Model model, HttpServletRequest request) {
+        if (!movieController.isInvited(id, request)) {
+            return "redirect:/dashboard"; 
+        }
         model.addAttribute("Asession", findSessionInformation(id));
         return "Asessions/details";
     }

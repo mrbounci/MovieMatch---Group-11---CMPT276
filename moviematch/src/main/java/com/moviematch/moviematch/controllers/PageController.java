@@ -3,6 +3,7 @@ package com.moviematch.moviematch.controllers;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -13,6 +14,7 @@ import com.moviematch.moviematch.sessionmodels.SessionInformation;
 import com.moviematch.moviematch.sessionmodels.SessionRepository;
 import com.moviematch.moviematch.tmdb.TmdbClient;
 import com.moviematch.moviematch.tmdb.TmdbMovie;
+import com.moviematch.moviematch.moviecontrollers.movieController;
 
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -83,6 +85,9 @@ public class PageController {
     }
 
     // USER view: every voting session the user can join.
+    @Autowired 
+    private movieController movieController;
+
     @GetMapping("/dashboard")
     public String userDashboard(HttpServletRequest request, Model model) {
         Integer userId = CurrentUserAdvice.currentUserId(request);
@@ -94,9 +99,11 @@ public class PageController {
         int hostingCount = 0;
         for (SessionInformation session : sessionRepo.findAll()) {
             SessionCard card = buildCard(session, userId);
-            allSessions.add(card);
-            if (card.isHostedByMe()) {
-                hostingCount++;
+            if (card.isHostedByMe() || movieController.isInvited(session.getUid(), request)) {
+                allSessions.add(card);
+                if (card.isHostedByMe()) {
+                    hostingCount++;
+                }
             }
         }
 

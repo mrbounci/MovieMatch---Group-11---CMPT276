@@ -6,15 +6,18 @@ import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 
 
 import com.moviematch.moviematch.controllers.CurrentUserAdvice;
+import com.moviematch.moviematch.models.users;
 import com.moviematch.moviematch.moviemodels.GENRE;
 import com.moviematch.moviematch.moviemodels.MovieInformation;
 import com.moviematch.moviematch.moviemodels.MovieRepository;
@@ -22,6 +25,9 @@ import com.moviematch.moviematch.sessionmodels.SessionRepository;
 import com.moviematch.moviematch.sessionmodels.SessionInformation;
 import com.moviematch.moviematch.moviemodels.MovieVoteRepository;
 import com.moviematch.moviematch.moviemodels.Vote;
+import com.moviematch.moviematch.moviemodels.SessionMember;
+import com.moviematch.moviematch.moviemodels.SessionMemberRepository;
+import com.moviematch.moviematch.models.usersrepository;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -34,25 +40,34 @@ public class movieController {
     private final SessionRepository SessionRepository;
     private final TmdbClient TmdbClient;
     private final MovieVoteRepository MovieVoteRepository;
+    private final usersrepository UsersRepository;
+    private final SessionMemberRepository SessionMemberRepository;
 
-    public movieController(MovieRepository MovieRepository, SessionRepository SessionRepository, TmdbClient TmdbClient, MovieVoteRepository MovieVoteRepository) {
+    public movieController(MovieRepository MovieRepository, SessionRepository SessionRepository, TmdbClient TmdbClient, MovieVoteRepository MovieVoteRepository, usersrepository UsersRepository, SessionMemberRepository SessionMemberRepository) {
         this.MovieRepository = MovieRepository;
         this.SessionRepository = SessionRepository;
         this.TmdbClient = TmdbClient;
         this.MovieVoteRepository = MovieVoteRepository;
+        this.UsersRepository = UsersRepository; 
+        this.SessionMemberRepository = SessionMemberRepository;
     }
    
     @GetMapping("/Asessions/{Sid}/movies/new")
-    public String newMovie(@PathVariable long Sid, Model model) {
+    public String newMovie(@PathVariable long Sid, Model model, HttpServletRequest request) {
+        if (!isInvited(Sid, request)) {
+            return "redirect:/dashboard";
+        }
         model.addAttribute("movie", new MovieForm());
         model.addAttribute("genres", GENRE.values());
         model.addAttribute("AsessionId", Sid);
         return "movies/create";
     }
 
-
     @GetMapping({"/Asessions/{Sid}/movies/main", "/Asessions/{Sid}/movies/main"})
     public String showMovies(@PathVariable long Sid, Model model, HttpServletRequest request) {
+        if (!isInvited(Sid, request)) {
+            return "redirect:/dashboard";
+        }
         SessionInformation session = SessionRepository.findById(Sid).orElseThrow();
         model.addAttribute("movies", MovieRepository.findBySessionOrderByMovieVoteCountDescUidAsc(session));
         model.addAttribute("AsessionId", Sid);
@@ -67,7 +82,6 @@ public class movieController {
         model.addAttribute("votedMovieId", existingVote.map(Vote::getMovieId).orElse(null));
         return "movies/showall";
     }
-
 
     @PostMapping("/Asessions/{Sid}/movies/add")
     public String addMovie(@Valid @ModelAttribute("movie") MovieForm form, @PathVariable long Sid,
@@ -107,7 +121,10 @@ public class movieController {
     }
 
     @GetMapping("/Asessions/{Sid}/movies/{id}")
-    public String showMovie(@PathVariable long id, @PathVariable long Sid, Model model) {
+    public String showMovie(@PathVariable long id, @PathVariable long Sid, Model model, HttpServletRequest request) {
+        if (!isInvited(Sid, request)) {
+            return "redirect:/dashboard";
+        }
         model.addAttribute("movie", findMovieInformation(id));
         model.addAttribute("AsessionId", Sid);
         SessionInformation session = SessionRepository.findById(Sid).orElseThrow();
@@ -119,6 +136,9 @@ public class movieController {
     @GetMapping("/Asessions/{Sid}/movies/{id}/edit")
     public String editMovie(@PathVariable long id, @PathVariable long Sid, Model model,
                             HttpServletRequest request) {
+        if (!isInvited(Sid, request)) {
+            return "redirect:/dashboard";
+        }
         MovieInformation movie = findMovieInformation(id);
         checkIsHost(movie.getSession(), request);
         model.addAttribute("movie", MovieForm.from(movie));
@@ -129,12 +149,30 @@ public class movieController {
     }
 
 
+    @GetMapping("/Asessions/{Sid}/movies/invite") 
+    public String invite(@PathVariable long Sid, Model model, HttpServletRequest request) {
+        if (!isInvited(Sid, request)) {
+            return "redirect:/dashboard";
+        }
+        SessionInformation session = SessionRepository.findById(Sid)
+        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Movie not found"));
+        checkIsHost(session, request);
+
+        model.addAttribute("AsessionId", Sid);
+        model.addAttribute("Asession", session);
+        return "movies/invite";
+    }
+
+
     @PostMapping("/Asessions/{Sid}/movies/{id}/update")
     public String updateMovie(@PathVariable long id,
                               @PathVariable long Sid,
                                @Valid @ModelAttribute("movie") MovieForm form,
                                BindingResult bindingResult, Model model,
                                HttpServletRequest request) {
+        if (!isInvited(Sid, request)) {
+            return "redirect:/dashboard";
+        }
         MovieInformation existing = findMovieInformation(id);
         checkIsHost(existing.getSession(), request);
         if (bindingResult.hasErrors()) {
@@ -154,6 +192,9 @@ public class movieController {
     @GetMapping("/Asessions/{Sid}/movies/{id}/delete")
     public String deletePage(@PathVariable long id, @PathVariable long Sid, Model model,
                              HttpServletRequest request) {
+        if (!isInvited(Sid, request)) {
+            return "redirect:/dashboard";
+        }
         MovieInformation movie = findMovieInformation(id);
         checkIsHost(movie.getSession(), request);
         model.addAttribute("movie", movie);
@@ -165,6 +206,9 @@ public class movieController {
     @PostMapping("/Asessions/{Sid}/movies/{id}/delete")
     public String deleteMovie(@PathVariable long id, @PathVariable long Sid,
                               HttpServletRequest request) {
+        if (!isInvited(Sid, request)) {
+            return "redirect:/dashboard";
+        }
         MovieInformation movie = findMovieInformation(id);
         checkIsHost(movie.getSession(), request);
         MovieRepository.delete(movie);
@@ -197,6 +241,9 @@ public class movieController {
 
     @PostMapping("/Asessions/{Sid}/movies/{id}/vote")
     public String voteMovie(@PathVariable long Sid, @PathVariable long id, HttpServletRequest request) {
+        if (!isInvited(Sid, request)) {
+            return "redirect:/dashboard";
+        }
         MovieInformation movie = findMovieInformation(id);
 
         Integer voter = CurrentUserAdvice.currentUserId(request);
@@ -213,8 +260,63 @@ public class movieController {
         return "redirect:/Asessions/" + Sid + "/movies/main";
     }
 
+    @PostMapping("/Asessions/{Sid}/movies/invite")
+    public String inviteUsers(@PathVariable long Sid, @RequestParam String username, HttpServletRequest request, RedirectAttributes redirectAttributes) {
+        if (!isInvited(Sid, request)) {
+            return "redirect:/dashboard";
+        }
+        SessionInformation session = SessionRepository.findById(Sid)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Session not found"));
+        checkIsHost(session, request);
+
+        Optional<users> invitation = UsersRepository.findByUsername(username.trim());
+        if (invitation.isEmpty()) {
+            redirectAttributes.addFlashAttribute("doesNotExistError", "User '" + username + "' does not exist.");
+            return "redirect:/Asessions/" + Sid + "/movies/invite";
+        }
+
+        Long invitedUserId = (long) invitation.get().getUid();
+        if (SessionMemberRepository.findBySessionIdAndUserId(Sid, invitedUserId).isPresent()) {
+            redirectAttributes.addFlashAttribute("InSessionError", "User '" + username + "' is already in the session.");
+            return "redirect:/Asessions/" + Sid + "/movies/invite";
+        }
+
+        SessionMemberRepository.save(new SessionMember(null, Sid, invitedUserId));
+
+        return "redirect:/Asessions/" + Sid + "/movies/main";
+    }
+
+    public boolean hostCanAccess(long Sid, HttpServletRequest request) {
+        SessionInformation session = SessionRepository.findById(Sid).orElse(null);
+        if (session == null) {
+            return false;
+        }
+        if (CurrentUserAdvice.isAdmin(request)) {
+            return true;
+        }
+        Integer user = CurrentUserAdvice.currentUserId(request);
+        return session.canBeManagedBy(user);
+    }
+
+    public boolean isInvited(long Sid, HttpServletRequest request) {
+        Integer user = CurrentUserAdvice.currentUserId(request);
+        if (user == null) {
+            return false;
+        }
+        if (SessionMemberRepository.findBySessionIdAndUserId(Sid, user.longValue()).isPresent()) {
+            return true;
+        }
+        if (hostCanAccess(Sid, request)) {
+            return true;
+        }
+        return false;
+    }
+
     @PostMapping("/Asessions/{Sid}/movies/reset")
     public String resetVotes(@PathVariable long Sid, HttpServletRequest request) {
+        if (!isInvited(Sid, request)) {
+            return "redirect:/dashboard";
+        }
         SessionInformation session = SessionRepository.findById(Sid)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Session not found"));
         checkIsHost(session, request);
@@ -230,6 +332,9 @@ public class movieController {
 
     @PostMapping("/Asessions/{Sid}/movies/deletevote")
     public String deleteVotes(@PathVariable long Sid, HttpServletRequest request) {
+        if (!isInvited(Sid, request)) {
+            return "redirect:/dashboard";
+        }
         Integer voter = CurrentUserAdvice.currentUserId(request);
         Optional<Vote> existingVote = Optional.empty();
         if (voter != null) {

@@ -137,6 +137,33 @@ public class TmdbClient {
 
         return result;
     }
+    @SuppressWarnings("unchecked")
+    public List<TmdbMovie> recommendations(long tmdbMovieId) {
+        if (!isConfigured() || tmdbMovieId <= 0) {
+            return List.of();
+        }
+        Map<String, Object> body = http.get()
+                .uri(uri -> uri.path("/movie/{id}/recommendations")
+                        .queryParam("language", "en-US")
+                        .queryParam("page", 1)
+                        .build(tmdbMovieId))
+                .retrieve()
+                .body(new ParameterizedTypeReference<Map<String, Object>>() {});
+        List<TmdbMovie> movies = new ArrayList<>();
+        if (body != null && body.get("results") instanceof List<?> results) {
+            for (Object item : results) {
+                if (movies.size() == 10) {
+                    break;
+                }
+                if (item instanceof Map<?, ?> json) {
+                    movies.add(TmdbMovie.fromJson((Map<String, Object>) json));
+                }
+            }
+        }
+
+    return movies;
+}
+
 
         private static String roleFor(String job) {
         switch (job) {

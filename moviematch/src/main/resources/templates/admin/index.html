@@ -34,7 +34,7 @@
         <tbody>
             <tr th:each="user : ${users}">
                 <td>
-                    <span th:text="${user.displayname}">Jacob</span>
+                    <a th:href="@{/profile/{id}(id=${user.uid})}" th:text="${user.displayname}">Jacob</a>
                     <span class="tag" th:if="${user.uid == currentUserId}">You</span>
                 </td>
                 <td th:text="${user.username}">jacob</td>

@@ -23,6 +23,8 @@
                         <span th:text="${review.rating} + '/10'"></span>
                         <span class="badge" th:if="${currentUserId != null and review.authorUserId == currentUserId}">Your review</span>
                     </h3>
+                    <p class="review-author">by <a th:href="@{/profile/{id}(id=${review.authorUserId})}"
+                       th:text="${@people.name(review.authorUserId)}">Colin</a></p>
                     <p class="session-blurb" style="white-space: pre-wrap;" th:text="${review.reviewText}"></p>
                 </div>
                 <div class="session-actions" th:if="${currentUserId != null and review.authorUserId == currentUserId}">

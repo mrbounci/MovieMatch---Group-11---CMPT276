@@ -30,6 +30,11 @@ public class SessionInformation {
     // Null for sessions created before hosts existed.
     private Integer hostId;
 
+    // Short code (like K7P2QX) that lets anyone join the session from the Sessions page.
+    // Made the first time the host opens the invite page. See sessioncontrollers/JoinCodes.
+    @Column(name = "join_code", length = 12)
+    private String joinCode;
+
     public SessionInformation(){
 
     }
@@ -83,6 +88,14 @@ public class SessionInformation {
     }
     public void setWinningMovie(Long winningMovie) {
         this.winningMovie = winningMovie;
+    }
+
+    public String getJoinCode() {
+        return joinCode;
+    }
+
+    public void setJoinCode(String joinCode) {
+        this.joinCode = joinCode;
     }
 
     // True if this user is the host of the session.

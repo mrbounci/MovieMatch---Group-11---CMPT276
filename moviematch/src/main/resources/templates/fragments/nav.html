@@ -21,7 +21,8 @@
     </div>
 
     <div class="nav-user" th:if="${loggedIn}">
-        <a class="nav-name" th:href="@{/account}" th:text="${currentDisplayName}">Jacob</a>
+        <a class="nav-name" th:href="@{/profile}" th:classappend="${#strings.startsWith(currentPath, '/profile') or currentPath == '/account'} ? 'active'"
+           th:text="${currentDisplayName}" title="Your profile">Jacob</a>
         <form method="post" th:action="@{/logout}">
             <button type="submit">Log out</button>
         </form>

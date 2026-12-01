@@ -22,12 +22,20 @@
 <nav th:replace="~{fragments/nav :: nav}"></nav>
     <main>
         <h1 th:text="${Asession.sessionTitle}"> </h1>
+        <div class="alert alert-success" th:if="${joined}" th:text="${joined}"></div>
+        <p class="people-line" th:with="people=${@people.inSession(AsessionId)}">
+            <span class="muted">In this session:</span>
+            <th:block th:each="member, it : ${people}">
+                <a th:href="@{/profile/{id}(id=${member.uid})}" th:text="${member.displayname ?: member.username}">Colin</a><span
+                   class="muted" th:if="${Asession.isHostedBy(member.uid)}"> (host)</span><span th:unless="${it.last}">, </span>
+            </th:block>
+        </p>
         <div class="top-actions">
             <a class="btn" th:href="@{/Asessions/{Sid}/movies/new(Sid=${AsessionId})}">Submit a movie</a>
 
             <!-- host or admin only -->
             <a class="btn" th:if="${isAdmin or Asession.canBeManagedBy(currentUserId)}" 
-            th:href="@{/Asessions/{Sid}/movies/invite(Sid=${AsessionId})}">Invite Other Users</a>
+            th:href="@{/Asessions/{Sid}/movies/invite(Sid=${AsessionId})}">Invite people</a>
 
             <form method="post" th:if="${isAdmin or Asession.canBeManagedBy(currentUserId)}"
                 th:action="@{/Asessions/{Sid}/movies/reset(Sid=${AsessionId})}"

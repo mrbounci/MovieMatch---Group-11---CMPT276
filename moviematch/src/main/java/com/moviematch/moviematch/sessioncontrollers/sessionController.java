@@ -69,6 +69,9 @@ public class sessionController {
         if (!movieController.isInvited(id, request)) {
             return "redirect:/dashboard"; 
         }
+        if (movieController.isArchived(id, request)) {
+            return "redirect:/Asessions/" + id + "/movies/archived";
+        }
         model.addAttribute("Asession", findSessionInformation(id));
         return "Asessions/details";
     }

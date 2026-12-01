@@ -32,23 +32,35 @@
                 <h3>
                     <span th:text="${card.session.sessionTitle}">Friday movie night</span>
                     <span class="tag" th:if="${card.hostedByMe}">Hosting</span>
+                    <span class="tag" th:if="${card.session.sessionEnded}">(Archived)</span>
                 </h3>
                 <p class="session-blurb" th:unless="${#strings.isEmpty(card.session.sessionBlurb)}"
                    th:text="${card.session.sessionBlurb}">Something scary but not too scary.</p>
                 <p class="session-meta">
                     <th:block th:if="${card.movieCount == 0}">No movies suggested yet.</th:block>
-                    <th:block th:if="${card.movieCount > 0}">
+                    <th:block th:if="${card.movieCount > 0 and !card.session.sessionEnded}">
                         <span th:text="${card.movieCount == 1 ? '1 movie.' : card.movieCount + ' movies.'}">4 movies.</span>
                         <span th:if="${card.leadingMovie != null}"
                               th:text="${card.leadingMovie + ' is winning with ' + (card.leadingVotes == 1 ? '1 vote.' : card.leadingVotes + ' votes.')}">Alien is winning with 3 votes.</span>
+                        <span class="muted" th:if="${card.leadingMovie == null}">No votes yet.</span>
+                    </th:block>
+                    <th:block th:if="${card.movieCount > 0 and card.session.sessionEnded}">
+                        <span th:text="${card.movieCount == 1 ? '1 movie.' : card.movieCount + ' movies.'}">4 movies.</span>
+                        <span th:if="${card.leadingMovie != null}"
+                              th:text="${card.leadingMovie + ' has won with ' + (card.leadingVotes == 1 ? '1 vote.' : card.leadingVotes + ' votes.')}">Alien is winning with 3 votes.</span>
                         <span class="muted" th:if="${card.leadingMovie == null}">No votes yet.</span>
                     </th:block>
                 </p>
                 <div th:replace="~{fragments/movie-preview :: preview(${card})}"></div>
             </div>
             <div class="session-actions">
-                <a class="btn btn-small" th:href="@{/Asessions/{id}/movies/main(id=${card.session.uid})}">Vote</a>
-                <a class="btn btn-secondary btn-small" th:href="@{/Asessions/{id}(id=${card.session.uid})}">Details</a>
+                <th:block th:if="${!card.session.sessionEnded}">
+                    <a class="btn btn-small" th:href="@{/Asessions/{id}/movies/main(id=${card.session.uid})}">Vote</a>
+                    <a class="btn btn-secondary btn-small" th:href="@{/Asessions/{id}(id=${card.session.uid})}">Details</a>
+                </th:block>
+                <th:block th:if="${card.session.sessionEnded}">
+                    <a class="btn btn-small" th:href="@{/Asessions/{id}/movies/archived(id=${card.session.uid})}">View</a>
+                </th:block>
             </div>
         </li>
     </ul>

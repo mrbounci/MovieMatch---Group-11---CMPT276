@@ -6,11 +6,17 @@
     <title>Submit a Movie</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
     <script th:src="@{/js/movie-lookup.js}" defer></script>
+    <script th:src="@{/js/poster-more.js}" defer></script>
 </head>
 <body>
 <nav th:replace="~{fragments/nav :: nav}"></nav>
     <main>
         <h1>Submit a Movie</h1>
+        <div class="movie-ideas" th:if="${!#lists.isEmpty(picks) or !#lists.isEmpty(popular)}">
+            <p class="muted">Need an idea? Click a poster to fill in the form, then add your rating.</p>
+            <th:block th:replace="~{fragments/movie-ideas :: ideas(true)}"></th:block>
+        </div>
+        <h2 class="form-heading" th:if="${!#lists.isEmpty(picks) or !#lists.isEmpty(popular)}">Your movie</h2>
         <form method="post" th:action="@{/Asessions/{Sid}/movies/add(Sid=${AsessionId})}" th:object="${movie}">
             <input type="hidden" th:field="*{tmdbMovieId}" id="tmdbMovieId">
             <input type="hidden" th:field="*{movieYear}" id="movieYear">

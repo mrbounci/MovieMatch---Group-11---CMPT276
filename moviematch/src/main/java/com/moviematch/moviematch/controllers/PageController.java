@@ -12,8 +12,7 @@ import com.moviematch.moviematch.moviemodels.MovieInformation;
 import com.moviematch.moviematch.moviemodels.MovieRepository;
 import com.moviematch.moviematch.sessionmodels.SessionInformation;
 import com.moviematch.moviematch.sessionmodels.SessionRepository;
-import com.moviematch.moviematch.tmdb.TmdbClient;
-import com.moviematch.moviematch.tmdb.TmdbMovie;
+import com.moviematch.moviematch.recommendations.MovieIdeas;
 import com.moviematch.moviematch.moviecontrollers.movieController;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -27,12 +26,13 @@ public class PageController {
 
     private final SessionRepository sessionRepo;
     private final MovieRepository movieRepo;
-    private final TmdbClient tmdb;
+    private final MovieIdeas movieIdeas;
 
-    public PageController(SessionRepository sessionRepo, MovieRepository movieRepo, TmdbClient tmdb) {
+    public PageController(SessionRepository sessionRepo, MovieRepository movieRepo,
+                          MovieIdeas movieIdeas) {
         this.sessionRepo = sessionRepo;
         this.movieRepo = movieRepo;
-        this.tmdb = tmdb;
+        this.movieIdeas = movieIdeas;
     }
 
     @GetMapping("/")
@@ -41,7 +41,7 @@ public class PageController {
     }
 
     // Home page: a short guide to the site, the user's own numbers,
-    // and a row of movies that are popular on TMDB right now.
+    // and a row of movie picks from RecommendationService.
     @GetMapping("/home")
     public String home(HttpServletRequest request, Model model) {
         Integer userId = CurrentUserAdvice.currentUserId(request);
@@ -60,19 +60,11 @@ public class PageController {
             }
         }
 
-        // If TMDB is not set up or is down, the home page still works, just without this row.
-        List<TmdbMovie> popular = new ArrayList<>();
-        if (tmdb.isConfigured()) {
-            try {
-                popular = tmdb.popular();
-            } catch (Exception e) {
-                popular = new ArrayList<>();
-            }
-        }
-
         model.addAttribute("sessionCount", sessionCount);
         model.addAttribute("hostingCount", hostingCount);
-        model.addAttribute("popular", popular);
+        // adds ${picks}, ${picksHint} and ${popular}
+        movieIdeas.addTo(model, userId);
+
         return "home";
     }
 

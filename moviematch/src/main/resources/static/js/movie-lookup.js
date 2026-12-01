@@ -127,6 +127,29 @@
         hideList();
     }
 
+    // Posters in "Picked for you" / "Popular right now" (fragments/movie-ideas.html)
+    // fill in the form the same way as picking from the search list.
+    document.querySelectorAll(".poster-pick").forEach(function (pickButton) {
+        pickButton.addEventListener("click", function () {
+            const d = pickButton.dataset;
+            choose({
+                id: d.id,
+                title: d.title,
+                year: d.year,
+                posterUrl: d.poster || null,
+                genre: d.genre || null,
+                synopsis: d.synopsis || ""
+            });
+            document.querySelectorAll(".poster-pick.is-picked").forEach(function (b) {
+                b.classList.remove("is-picked");
+            });
+            pickButton.classList.add("is-picked");
+            titleInput.scrollIntoView({ behavior: "smooth", block: "center" });
+            const rating = document.getElementById("movieRating");
+            if (rating) { rating.focus({ preventScroll: true }); }
+        });
+    });
+
     // <img> for a poster, or a grey box if TMDB doesn't have one
     function posterImage(movie, className) {
         if (movie.posterUrl) {

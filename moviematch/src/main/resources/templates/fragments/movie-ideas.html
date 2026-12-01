@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--
+  "Picked for you" and "Popular right now" rows. Needs ${picks}, ${picksHint}, ${popular}
+  from MovieIdeas.addTo(...). Also include /js/poster-more.js for the "Show more" buttons.
+
+  pickable = false: posters link to TMDB (home page)
+  pickable = true:  posters are buttons that fill in the Submit a movie form (movie-lookup.js)
+-->
+<th:block th:fragment="ideas(pickable)">
+
+    <section class="ideas-section" th:if="${!pickable or !#lists.isEmpty(picks)}">
+        <h2>Picked for you</h2>
+        <p class="muted" th:unless="${#lists.isEmpty(picks)}">Based on the movies you've rated 8/10 or higher.</p>
+        <p class="empty-hint" th:if="${#lists.isEmpty(picks)}" th:text="${picksHint}">Rate a movie 8/10 or higher and we'll suggest similar ones here.</p>
+        <ul class="poster-row" data-show="8" th:unless="${#lists.isEmpty(picks)}">
+            <!-- th:insert must be inside the <li>: on the same tag it runs before th:each -->
+            <li th:each="pick : ${picks}">
+                <th:block th:replace="~{fragments/movie-ideas :: poster(${pick.movie()}, ${pick.reason()}, ${pickable})}"></th:block>
+            </li>
+        </ul>
+    </section>
+
+    <section class="ideas-section" th:unless="${#lists.isEmpty(popular)}">
+        <h2>Popular right now</h2>
+        <p class="muted">What people are watching this week.</p>
+        <ul class="poster-row" data-show="8">
+            <li th:each="movie : ${popular}">
+                <th:block th:replace="~{fragments/movie-ideas :: poster(${movie}, null, ${pickable})}"></th:block>
+            </li>
+        </ul>
+    </section>
+
+</th:block>
+
+<!-- one poster: image (or title box), title, year, and why it was picked -->
+<th:block th:fragment="poster(movie, reason, pickable)">
+    <button type="button" class="poster-pick" th:if="${pickable}"
+            th:data-id="${movie.id}" th:data-title="${movie.title}" th:data-year="${movie.year}"
+            th:data-poster="${movie.posterUrl}" th:data-genre="${movie.genre}" th:data-synopsis="${movie.synopsis}"
+            th:aria-label="'Suggest ' + ${movie.title}">
+        <img th:if="${movie.posterUrl != null}" th:src="${movie.posterUrl}" alt="" loading="lazy">
+        <span class="poster-blank" th:if="${movie.posterUrl == null}" th:text="${movie.title}">No poster</span>
+    </button>
+    <a th:unless="${pickable}" th:href="'https://www.themoviedb.org/movie/' + ${movie.id}" target="_blank" rel="noopener"
+       th:title="'See ' + ${movie.title} + ' on TMDB'">
+        <img th:if="${movie.posterUrl != null}" th:src="${movie.posterUrl}" th:alt="${movie.title}" loading="lazy">
+        <span class="poster-blank" th:if="${movie.posterUrl == null}" th:text="${movie.title}">No poster</span>
+    </a>
+    <span class="poster-title" th:text="${movie.title}">Alien</span>
+    <span class="poster-sub" th:text="${movie.year}">1979</span>
+    <span class="poster-reason" th:if="${reason != null}" th:text="${reason}">Because you rated Alien (9/10)</span>
+</th:block>
+</body>
+</html>

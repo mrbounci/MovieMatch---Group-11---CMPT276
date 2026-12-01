@@ -35,6 +35,8 @@ import java.util.Map;
 import java.util.Optional;
 
 import com.moviematch.moviematch.tmdb.TmdbClient;
+import com.moviematch.moviematch.recommendations.MovieIdeas;
+import org.springframework.beans.factory.annotation.Autowired;
 
 @Controller
 public class movieController {
@@ -54,6 +56,10 @@ public class movieController {
         this.SessionMemberRepository = SessionMemberRepository;
     }
    
+    // "Picked for you" / "Popular right now" rows at the top of the Submit a movie page
+    @Autowired
+    private MovieIdeas movieIdeas;
+
     @GetMapping("/Asessions/{Sid}/movies/new")
     public String newMovie(@PathVariable long Sid, Model model, HttpServletRequest request) {
         if (!isInvited(Sid, request)) {
@@ -63,9 +69,7 @@ public class movieController {
             return "redirect:/Asessions/" + Sid + "/movies/archived";
         }
         model.addAttribute("movie", new MovieForm());
-        model.addAttribute("genres", GENRE.values());
-        model.addAttribute("AsessionId", Sid);
-        return "movies/create";
+        return showCreateForm(model, Sid, request);
     }
 
     @GetMapping({"/Asessions/{Sid}/movies/main", "/Asessions/{Sid}/movies/main"})
@@ -104,11 +108,12 @@ public class movieController {
             return "redirect:/Asessions/" + Sid + "/movies/archived";
         }
         if (bindingResult.hasErrors()) {
-            return showCreateForm(model);
+            return showCreateForm(model, Sid, request);
         }
 
         MovieInformation movie = new MovieInformation();
         form.applyTo(movie); 
+        movie.setAddedByUserId(CurrentUserAdvice.currentUserId(request));
 
         if (form.getTmdbMovieId() != null && TmdbClient.isConfigured()) {
 
@@ -245,8 +250,10 @@ public class movieController {
     }
 
 
-    private String showCreateForm(Model model) {
+    private String showCreateForm(Model model, long Sid, HttpServletRequest request) {
         model.addAttribute("genres", GENRE.values());
+        model.addAttribute("AsessionId", Sid);
+        movieIdeas.addTo(model, CurrentUserAdvice.currentUserId(request));
         return "movies/create";
     }
 

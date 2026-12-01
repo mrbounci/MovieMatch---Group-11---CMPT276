@@ -141,6 +141,18 @@ public class MovieInformation {
     @Column(name = "tmdb_movie_id")
     private Long tmdbMovieId;
 
+    // user who suggested this movie (null for movies added before this column existed)
+    @Column(name = "added_by_user_id")
+    private Integer addedByUserId;
+
+    public Integer getAddedByUserId() {
+        return addedByUserId;
+    }
+
+    public void setAddedByUserId(Integer addedByUserId) {
+        this.addedByUserId = addedByUserId;
+    }
+
     public Long getTmdbMovieId() {
         return tmdbMovieId;
     }

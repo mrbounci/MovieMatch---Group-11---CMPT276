@@ -92,8 +92,22 @@ a:hover { color: #d3c8ff; }
 .nav-links a.active { color: var(--ink); background: var(--wash); box-shadow: inset 0 -2px 0 var(--purple); }
 
 .nav-user { display: flex; align-items: center; gap: 1rem; color: var(--muted); font-size: 0.925rem; }
-.nav-name { color: var(--ink); font-weight: 500; text-decoration: none; }
-.nav-name:hover { color: var(--ink); text-decoration: underline; }
+/* your profile in the top bar: a pill with your initial, so it reads as a button */
+.nav-profile {
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    padding: 0.2rem 0.8rem 0.2rem 0.2rem;
+    border: 1px solid #3b3746; border-radius: 999px;
+    color: var(--ink); font-weight: 600; text-decoration: none;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+.nav-profile:hover { background: var(--wash); border-color: var(--purple-text); color: var(--ink); }
+.nav-profile.active { border-color: var(--purple); }
+.nav-profile:focus-visible { outline: 2px solid var(--purple-text); outline-offset: 2px; }
+.nav-avatar {
+    width: 1.75rem; height: 1.75rem; border-radius: 50%;
+    display: grid; place-items: center;
+    background: var(--purple); color: #fff; font-size: 0.85rem; font-weight: 700;
+}
 .nav-user form { margin: 0; }
 .nav-user button {
     padding: 0;
@@ -494,3 +508,14 @@ table + p, main > form + p, .card + p, .session-list + p { margin-top: 1.5rem; }
     .profile-head .btn { margin-left: 0; }
     .stat-row > div { border-right: none; border-bottom: 1px solid var(--line); }
 }
+
+/* ---------- Links that are actions ---------- */
+/* "← Back to …" links */
+.back-link { display: inline-flex; align-items: center; gap: 0.35rem; color: var(--muted); font-weight: 600; text-decoration: none; }
+.back-link:hover { color: var(--ink); }
+/* View / Edit / Delete buttons in a table cell */
+.table-actions { white-space: nowrap; }
+.table-actions .btn { margin: 0.15rem; }
+/* buttons side by side (Edit movie / Delete movie) */
+.button-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+a.btn-danger { color: var(--muted); }

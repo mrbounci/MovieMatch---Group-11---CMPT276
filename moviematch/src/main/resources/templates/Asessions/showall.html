@@ -33,12 +33,12 @@
                         <span class="badge badge-host" th:if="${Asession.isHostedBy(currentUserId)}">Host</span>
                     </td>
                     <td>
-                        <a th:href="@{/Asessions/{id}/movies/main(id=${Asession.uid})}">Go to Voting Lobby</a>
-                        <a th:href="@{/Asessions/{id}(id=${Asession.uid})}">View</a>
+                        <a class="btn btn-small" th:href="@{/Asessions/{id}/movies/main(id=${Asession.uid})}">Go to Voting Lobby</a>
+                        <a class="btn btn-secondary btn-small" th:href="@{/Asessions/{id}(id=${Asession.uid})}">View</a>
                         <!-- host or admin only -->
                         <th:block th:if="${isAdmin or Asession.canBeManagedBy(currentUserId)}">
-                            <a th:href="@{/Asessions/{id}/edit(id=${Asession.uid})}">Edit</a>
-                            <a th:href="@{/Asessions/{id}/delete(id=${Asession.uid})}">Delete</a>
+                            <a class="btn btn-secondary btn-small" th:href="@{/Asessions/{id}/edit(id=${Asession.uid})}">Edit</a>
+                            <a class="btn btn-danger btn-small" th:href="@{/Asessions/{id}/delete(id=${Asession.uid})}">Delete</a>
                         </th:block>
                     </td>
                 </tr>

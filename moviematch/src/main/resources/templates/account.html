@@ -11,7 +11,7 @@
 
 <main>
     <!-- From AccountController.accountPage(): ${account} is the logged-in user, ${adminCodeSet} is true/false -->
-    <p><a th:href="@{/profile}">&larr; Your profile</a></p>
+    <p><a class="back-link" th:href="@{/profile}">&larr; Your profile</a></p>
     <h1>Your account</h1>
 
     <div class="alert alert-success" th:if="${param.on}">Admin is on. You now have the Admin tab.</div>

@@ -10,7 +10,7 @@
 <nav th:replace="~{fragments/nav :: nav}"></nav>
 <main>
     <!-- From movieController.invite(): ${Asession}, ${AsessionId}, ${joinCode}. People come from ${@people}. -->
-    <p><a th:href="@{/Asessions/{Sid}/movies/main(Sid=${AsessionId})}">&larr; Back to the session</a></p>
+    <p><a class="back-link" th:href="@{/Asessions/{Sid}/movies/main(Sid=${AsessionId})}">&larr; Back to the session</a></p>
     <h1>Invite people to <span th:text="${Asession.sessionTitle}">Friday movie night</span></h1>
 
     <div class="alert alert-success" th:if="${codeChanged}">New code made. The old code no longer works.</div>

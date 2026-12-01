@@ -17,21 +17,21 @@
             <p>Blurb: <span th:text="${Asession.sessionBlurb}"></span></p>
 
             <!-- host or admin only -->
-            <p th:if="${!Asession.sessionEnded and (isAdmin or Asession.canBeManagedBy(currentUserId))}">
-                <a th:href="@{/Asessions/{id}/edit(id=${Asession.uid})}">Edit</a>
-                <a th:href="@{/Asessions/{id}/delete(id=${Asession.uid})}">Delete</a>
+            <p class="button-row" th:if="${!Asession.sessionEnded and (isAdmin or Asession.canBeManagedBy(currentUserId))}">
+                <a class="btn btn-secondary" th:href="@{/Asessions/{id}/edit(id=${Asession.uid})}">Edit session</a>
+                <a class="btn btn-danger" th:href="@{/Asessions/{id}/delete(id=${Asession.uid})}">Delete session</a>
             </p>
             <p><a class="btn" th:href="@{/Asessions/{Sid}/movies/main(Sid=${Asession.uid})}">Go to Voting</a></p>
             <form method="post" th:if="${isAdmin or Asession.canBeManagedBy(currentUserId)}"
             th:action="@{/Asessions/{Sid}/end(Sid=${Asession.uid})}"
             onsubmit="return confirm('Close voting and pick the winning movie? If there is a tie, a random movie will be chosen.');">
                 <button type="submit" class="btn">Close Voting</button>
-            </p>
-            <div th:if="${errorMessage}" class="alert alert-danger" style="color: red; font-weight: bold;">
+            </form>
+            <div th:if="${errorMessage}" class="alert alert-error">
                     <p th:text="${errorMessage}"></p>
             </div>
         </div>
-        <p><a th:href="@{/Asessions/main}">Back to sessions</a></p>
+        <p><a class="back-link" th:href="@{/dashboard}">&larr; Back to sessions</a></p>
     </main>
 </body>
 </html>

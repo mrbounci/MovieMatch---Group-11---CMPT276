@@ -378,6 +378,9 @@ table + p, main > form + p, .card + p, .session-list + p { margin-top: 1.5rem; }
 }
 .poster-title { font-size: 0.85rem; font-weight: 600; line-height: 1.25; color: var(--ink); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .poster-sub { font-size: 0.8rem; color: var(--muted); }
+/* why a movie was recommended, e.g. "Because you rated Alien (9/10)" */
+.poster-reason { font-size: 0.75rem; line-height: 1.3; color: var(--purple-text); }
+.poster-row:has(.poster-reason) li { flex-basis: 140px; }
 .poster-votes {
     position: absolute; top: 0.35rem; right: 0.35rem;
     min-width: 1.4rem; padding: 0.1rem 0.4rem;

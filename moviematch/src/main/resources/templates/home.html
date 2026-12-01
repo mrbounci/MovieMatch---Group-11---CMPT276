@@ -43,14 +43,21 @@
         </ol>
     </section>
 
-    <section th:unless="${#lists.isEmpty(popular)}">
-        <h2>Popular right now</h2>
-        <p class="muted">Need an idea? These are the movies people are watching this week.</p>
+    <!-- ${picks} is a list of RecommendationDetail (movie + reason) from RecommendationService -->
+    <section th:unless="${#lists.isEmpty(picks)}">
+        <h2 th:text="${personalized} ? 'Picked for you' : 'Popular right now'">Picked for you</h2>
+        <p class="muted" th:if="${personalized}">Based on the movies you've rated in reviews. Rate more to sharpen these.</p>
+        <p class="muted" th:unless="${personalized}">Need an idea? These are popular this week. Review a movie you've watched and this row will start picking movies for you.</p>
         <ul class="poster-row">
-            <li th:each="movie : ${popular}">
-                <img th:src="${movie.posterUrl}" th:alt="${movie.title}" loading="lazy">
-                <span class="poster-title" th:text="${movie.title}">Alien</span>
-                <span class="poster-sub" th:text="${movie.year}">1979</span>
+            <li th:each="pick : ${picks}">
+                <a th:href="'https://www.themoviedb.org/movie/' + ${pick.movie.id}" target="_blank" rel="noopener"
+                   th:title="'See ' + ${pick.movie.title} + ' on TMDB'">
+                    <img th:if="${pick.movie.posterUrl != null}" th:src="${pick.movie.posterUrl}" th:alt="${pick.movie.title}" loading="lazy">
+                    <span class="poster-blank" th:if="${pick.movie.posterUrl == null}" th:text="${pick.movie.title}">No poster</span>
+                </a>
+                <span class="poster-title" th:text="${pick.movie.title}">Alien</span>
+                <span class="poster-sub" th:text="${pick.movie.year}">1979</span>
+                <span class="poster-reason" th:if="${pick.reason != 'Popular on TMDB'}" th:text="${pick.reason}">Because you rated Alien (9/10)</span>
             </li>
         </ul>
     </section>

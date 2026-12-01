@@ -12,8 +12,8 @@ import com.moviematch.moviematch.moviemodels.MovieInformation;
 import com.moviematch.moviematch.moviemodels.MovieRepository;
 import com.moviematch.moviematch.sessionmodels.SessionInformation;
 import com.moviematch.moviematch.sessionmodels.SessionRepository;
-import com.moviematch.moviematch.tmdb.TmdbClient;
-import com.moviematch.moviematch.tmdb.TmdbMovie;
+import com.moviematch.moviematch.recommendations.RecommendationDetail;
+import com.moviematch.moviematch.recommendations.RecommendationService;
 import com.moviematch.moviematch.moviecontrollers.movieController;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -27,12 +27,13 @@ public class PageController {
 
     private final SessionRepository sessionRepo;
     private final MovieRepository movieRepo;
-    private final TmdbClient tmdb;
+    private final RecommendationService recommendations;
 
-    public PageController(SessionRepository sessionRepo, MovieRepository movieRepo, TmdbClient tmdb) {
+    public PageController(SessionRepository sessionRepo, MovieRepository movieRepo,
+                          RecommendationService recommendations) {
         this.sessionRepo = sessionRepo;
         this.movieRepo = movieRepo;
-        this.tmdb = tmdb;
+        this.recommendations = recommendations;
     }
 
     @GetMapping("/")
@@ -41,7 +42,7 @@ public class PageController {
     }
 
     // Home page: a short guide to the site, the user's own numbers,
-    // and a row of movies that are popular on TMDB right now.
+    // and a row of movie picks from RecommendationService.
     @GetMapping("/home")
     public String home(HttpServletRequest request, Model model) {
         Integer userId = CurrentUserAdvice.currentUserId(request);
@@ -49,28 +50,41 @@ public class PageController {
             return "redirect:/login";
         }
 
+        // only count sessions this user can actually open (hosting or invited)
         int sessionCount = 0;
         int hostingCount = 0;
         for (SessionInformation session : sessionRepo.findAll()) {
-            sessionCount++;
-            if (session.isHostedBy(userId)) {
+            boolean hosting = session.isHostedBy(userId);
+            if (hosting || movieController.isInvited(session.getUid(), request)) {
+                sessionCount++;
+            }
+            if (hosting) {
                 hostingCount++;
             }
         }
 
-        // If TMDB is not set up or is down, the home page still works, just without this row.
-        List<TmdbMovie> popular = new ArrayList<>();
-        if (tmdb.isConfigured()) {
-            try {
-                popular = tmdb.popular();
-            } catch (Exception e) {
-                popular = new ArrayList<>();
+        // Picks are based on the user's review ratings. With no reviews yet the
+        // service returns popular movies instead. If TMDB is not set up or is down,
+        // the list is empty and the home page still works, just without this row.
+        List<RecommendationDetail> picks = new ArrayList<>();
+        try {
+            picks = recommendations.recommendDetailedForUser(userId);
+        } catch (Exception e) {
+            picks = new ArrayList<>();
+        }
+
+        // true if at least one pick came from the user's own reviews
+        boolean personalized = false;
+        for (RecommendationDetail pick : picks) {
+            if (!"Popular on TMDB".equals(pick.reason())) {
+                personalized = true;
             }
         }
 
         model.addAttribute("sessionCount", sessionCount);
         model.addAttribute("hostingCount", hostingCount);
-        model.addAttribute("popular", popular);
+        model.addAttribute("picks", picks);
+        model.addAttribute("personalized", personalized);
         return "home";
     }
 

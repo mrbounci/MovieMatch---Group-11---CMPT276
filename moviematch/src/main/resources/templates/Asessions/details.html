@@ -17,7 +17,7 @@
             <p>Blurb: <span th:text="${Asession.sessionBlurb}"></span></p>
 
             <!-- host or admin only -->
-            <p th:if="${isAdmin or Asession.canBeManagedBy(currentUserId)}">
+            <p th:if="${!Asession.sessionEnded and (isAdmin or Asession.canBeManagedBy(currentUserId))}">
                 <a th:href="@{/Asessions/{id}/edit(id=${Asession.uid})}">Edit</a>
                 <a th:href="@{/Asessions/{id}/delete(id=${Asession.uid})}">Delete</a>
             </p>

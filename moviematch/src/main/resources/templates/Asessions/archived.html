@@ -19,6 +19,23 @@
             alt="Movie Poster"
             style="max-width: 185px; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.1);" />
         </div>
+        <div style="max-width: 520px; margin: 24px auto;
+                    padding: 20px; border: 1px solid #ddd;
+                    border-radius: 10px; text-align: center;">
+            <h2>Watched the winning movie?</h2>
+            <p>
+                Come back after movie night and
+                share what you thought with your friends!
+            </p>
+            <a class="btn"
+            th:href="@{/Asessions/{Sid}/movies/{id}(Sid=${Asession.uid},id=${winner.uid})}">
+                Leave a Movie Review
+            </a>
+            <p style="font-size: 0.9rem; margin-top: 12px;">
+                Haven't watched it yet? You can return anytime.
+            </p>
+        </div>
+
     </div>
     <table style="width: 100%; border-collapse: collapse;">
         <thead>

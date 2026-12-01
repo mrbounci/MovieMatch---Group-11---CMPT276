@@ -139,20 +139,37 @@ public class movieController {
         return s == null || s.isBlank();
     }
 
+    
     @GetMapping("/Asessions/{Sid}/movies/{id}")
-    public String showMovie(@PathVariable long id, @PathVariable long Sid, Model model, HttpServletRequest request) {
+    public String showMovie(
+            @PathVariable long id,
+            @PathVariable long Sid,
+            Model model,
+            HttpServletRequest request) {
+
         if (!isInvited(Sid, request)) {
             return "redirect:/dashboard";
         }
-        if (isArchived(Sid, request)) {
-            return "redirect:/Asessions/" + Sid + "/movies/archived";
+
+        MovieInformation movie = findMovieInformation(id);
+
+        if (movie.getSession() == null ||
+                movie.getSession().getUid() != Sid) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Movie not in this session");
         }
-        model.addAttribute("movie", findMovieInformation(id));
+
+        SessionInformation session =
+                SessionRepository.findById(Sid).orElseThrow();
+
+        model.addAttribute("movie", movie);
         model.addAttribute("AsessionId", Sid);
-        SessionInformation session = SessionRepository.findById(Sid).orElseThrow();
         model.addAttribute("Asession", session);
+
         return "movies/details";
     }
+
 
 
     @GetMapping("/Asessions/{Sid}/movies/{id}/edit")

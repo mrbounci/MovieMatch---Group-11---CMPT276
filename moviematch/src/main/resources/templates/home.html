@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Home - MovieMatch</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
+    <script th:src="@{/js/poster-more.js}" defer></script>
 </head>
 <body>
 <nav th:replace="~{fragments/nav :: nav}"></nav>
@@ -43,40 +44,8 @@
         </ol>
     </section>
 
-    <!-- ${picks}: RecommendationDetail records (use movie() and reason()). Empty until the user rates a movie 8+. -->
-    <section>
-        <h2>Picked for you</h2>
-        <p class="muted" th:unless="${#lists.isEmpty(picks)}">Based on the movies you've rated 8/10 or higher.</p>
-        <p class="empty-hint" th:if="${#lists.isEmpty(picks)}" th:text="${picksHint}">Review a movie you liked 8/10 or higher and we'll suggest similar ones here.</p>
-        <ul class="poster-row" th:unless="${#lists.isEmpty(picks)}">
-            <li th:each="pick : ${picks}">
-                <a th:href="'https://www.themoviedb.org/movie/' + ${pick.movie().id}" target="_blank" rel="noopener"
-                   th:title="'See ' + ${pick.movie().title} + ' on TMDB'">
-                    <img th:if="${pick.movie().posterUrl != null}" th:src="${pick.movie().posterUrl}" th:alt="${pick.movie().title}" loading="lazy">
-                    <span class="poster-blank" th:if="${pick.movie().posterUrl == null}" th:text="${pick.movie().title}">No poster</span>
-                </a>
-                <span class="poster-title" th:text="${pick.movie().title}">Alien</span>
-                <span class="poster-sub" th:text="${pick.movie().year}">1979</span>
-                <span class="poster-reason" th:text="${pick.reason()}">Because you rated Alien (9/10)</span>
-            </li>
-        </ul>
-    </section>
-
-    <!-- ${popular}: TmdbMovie list from TmdbClient.popular(). Hidden if TMDB is not set up. -->
-    <section th:unless="${#lists.isEmpty(popular)}">
-        <h2>Popular right now</h2>
-        <p class="muted">What people are watching this week.</p>
-        <ul class="poster-row">
-            <li th:each="movie : ${popular}">
-                <a th:href="'https://www.themoviedb.org/movie/' + ${movie.id}" target="_blank" rel="noopener"
-                   th:title="'See ' + ${movie.title} + ' on TMDB'">
-                    <img th:src="${movie.posterUrl}" th:alt="${movie.title}" loading="lazy">
-                </a>
-                <span class="poster-title" th:text="${movie.title}">Dune</span>
-                <span class="poster-sub" th:text="${movie.year}">2021</span>
-            </li>
-        </ul>
-    </section>
+    <!-- Picked for you + Popular right now (MovieIdeas.addTo in PageController) -->
+    <th:block th:replace="~{fragments/movie-ideas :: ideas(false)}"></th:block>
 </main>
 </body>
 </html>

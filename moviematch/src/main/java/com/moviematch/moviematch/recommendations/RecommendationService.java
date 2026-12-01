@@ -50,6 +50,12 @@ public class RecommendationService {
                 .toList();
     }
     public List<RecommendationDetail> recommendDetailedForUser(Integer userId) {
+        return recommendDetailedForUser(userId, MAX_RESULTS);
+    }
+
+    // Same as above but returns up to `limit` picks (the home page asks for more
+    // so the row can be expanded).
+    public List<RecommendationDetail> recommendDetailedForUser(Integer userId, int limit) {
         if (userId == null || !tmdbClient.isConfigured()) {
             return List.of();
         }
@@ -142,7 +148,7 @@ public class RecommendationService {
             } catch (RuntimeException exception) {
             }
         }
-        if (candidates.size() < MAX_RESULTS) {
+        if (candidates.size() < limit) {
             try {
                 List<TmdbMovie> popularMovies = tmdbClient.popular();
                 if (popularMovies != null) {
@@ -175,7 +181,7 @@ public class RecommendationService {
                 MAX_SEED_MOVIES
         );
         if (sourceCount > 0) {
-            int quota = Math.max(1, MAX_RESULTS / sourceCount);
+            int quota = Math.max(1, limit / sourceCount);
             for (int round = 0; round < quota; round++) {
                 for (int i = 0; i < sourceCount; i++) {
                     long sourceId = likedReviews.get(i)
@@ -192,7 +198,7 @@ public class RecommendationService {
             }
         }
         for (ScoredMovie candidate : ranked) {
-            if (selected.size() >= MAX_RESULTS) {
+            if (selected.size() >= limit) {
                 break;
             }
 
@@ -201,7 +207,7 @@ public class RecommendationService {
             }
         }
         return selected.stream()
-                .limit(MAX_RESULTS)
+                .limit(limit)
                 .map(candidate -> new RecommendationDetail(
                         candidate.movie,
                         reasonFor(candidate, sourceReviews)

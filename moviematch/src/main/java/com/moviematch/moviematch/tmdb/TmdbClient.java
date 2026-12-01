@@ -67,21 +67,30 @@ public class TmdbClient {
         return movies;
     }
 
-    // returns up to 8 of the movies TMDB currently lists as popular (used on the home page)
-    @SuppressWarnings("unchecked")
+    // returns up to 8 of the movies TMDB currently lists as popular
     public List<TmdbMovie> popular() {
-        Map<String, Object> body = http.get()
-                .uri(uri -> uri.path("/movie/popular")
-                        .queryParam("language", "en-US")
-                        .queryParam("page", 1)
-                        .build())
-                .retrieve()
-                .body(new ParameterizedTypeReference<Map<String, Object>>() {});
+        return popular(8);
+    }
 
+    // returns up to `limit` popular movies (TMDB sends 20 per page, so this
+    // asks for up to 3 pages)
+    @SuppressWarnings("unchecked")
+    public List<TmdbMovie> popular(int limit) {
         List<TmdbMovie> movies = new ArrayList<>();
-        if (body != null && body.get("results") instanceof List<?> results) {
+        for (int page = 1; page <= 3 && movies.size() < limit; page++) {
+            final int pageNumber = page;
+            Map<String, Object> body = http.get()
+                    .uri(uri -> uri.path("/movie/popular")
+                            .queryParam("language", "en-US")
+                            .queryParam("page", pageNumber)
+                            .build())
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<Map<String, Object>>() {});
+            if (body == null || !(body.get("results") instanceof List<?> results)) {
+                break;
+            }
             for (Object item : results) {
-                if (movies.size() == 8) {
+                if (movies.size() >= limit) {
                     break;
                 }
                 if (item instanceof Map<?, ?> json) {

@@ -29,6 +29,8 @@ import com.moviematch.moviematch.moviemodels.SessionMember;
 import com.moviematch.moviematch.moviemodels.SessionMemberRepository;
 import com.moviematch.moviematch.models.usersrepository;
 import java.util.List;
+import java.util.Random;
+import java.util.ArrayList;
 import java.util.Map;
 import java.util.Optional;
 
@@ -57,6 +59,9 @@ public class movieController {
         if (!isInvited(Sid, request)) {
             return "redirect:/dashboard";
         }
+        if (isArchived(Sid, request)) {
+            return "redirect:/Asessions/" + Sid + "/movies/archived";
+        }
         model.addAttribute("movie", new MovieForm());
         model.addAttribute("genres", GENRE.values());
         model.addAttribute("AsessionId", Sid);
@@ -67,6 +72,9 @@ public class movieController {
     public String showMovies(@PathVariable long Sid, Model model, HttpServletRequest request) {
         if (!isInvited(Sid, request)) {
             return "redirect:/dashboard";
+        }
+        if (isArchived(Sid, request)) {
+            return "redirect:/Asessions/" + Sid + "/movies/archived";
         }
         SessionInformation session = SessionRepository.findById(Sid).orElseThrow();
         model.addAttribute("movies", MovieRepository.findBySessionOrderByMovieVoteCountDescUidAsc(session));
@@ -85,10 +93,16 @@ public class movieController {
 
     @PostMapping("/Asessions/{Sid}/movies/add")
     public String addMovie(@Valid @ModelAttribute("movie") MovieForm form, @PathVariable long Sid,
-                            BindingResult bindingResult, Model model) {
+                            BindingResult bindingResult, Model model, HttpServletRequest request) {
         // if (form.getMovieTitle() != null && form.getMovieVoteCount() != 0) {
         //     bindingResult.rejectValue("movieTitle", "duplicate", "This movie has already been suggested");
         // }
+        if (!isInvited(Sid, request)) {
+            return "redirect:/dashboard";
+        }
+        if (isArchived(Sid, request)) {
+            return "redirect:/Asessions/" + Sid + "/movies/archived";
+        }
         if (bindingResult.hasErrors()) {
             return showCreateForm(model);
         }
@@ -125,6 +139,9 @@ public class movieController {
         if (!isInvited(Sid, request)) {
             return "redirect:/dashboard";
         }
+        if (isArchived(Sid, request)) {
+            return "redirect:/Asessions/" + Sid + "/movies/archived";
+        }
         model.addAttribute("movie", findMovieInformation(id));
         model.addAttribute("AsessionId", Sid);
         SessionInformation session = SessionRepository.findById(Sid).orElseThrow();
@@ -138,6 +155,9 @@ public class movieController {
                             HttpServletRequest request) {
         if (!isInvited(Sid, request)) {
             return "redirect:/dashboard";
+        }
+        if (isArchived(Sid, request)) {
+            return "redirect:/Asessions/" + Sid + "/movies/archived";
         }
         MovieInformation movie = findMovieInformation(id);
         checkIsHost(movie.getSession(), request);
@@ -153,6 +173,9 @@ public class movieController {
     public String invite(@PathVariable long Sid, Model model, HttpServletRequest request) {
         if (!isInvited(Sid, request)) {
             return "redirect:/dashboard";
+        }
+        if (isArchived(Sid, request)) {
+            return "redirect:/Asessions/" + Sid + "/movies/archived";
         }
         SessionInformation session = SessionRepository.findById(Sid)
         .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Movie not found"));
@@ -172,6 +195,9 @@ public class movieController {
                                HttpServletRequest request) {
         if (!isInvited(Sid, request)) {
             return "redirect:/dashboard";
+        }
+        if (isArchived(Sid, request)) {
+            return "redirect:/Asessions/" + Sid + "/movies/archived";
         }
         MovieInformation existing = findMovieInformation(id);
         checkIsHost(existing.getSession(), request);
@@ -209,6 +235,9 @@ public class movieController {
         if (!isInvited(Sid, request)) {
             return "redirect:/dashboard";
         }
+        if (isArchived(Sid, request)) {
+            return "redirect:/Asessions/" + Sid + "/movies/archived";
+        }
         MovieInformation movie = findMovieInformation(id);
         checkIsHost(movie.getSession(), request);
         MovieRepository.delete(movie);
@@ -244,6 +273,9 @@ public class movieController {
         if (!isInvited(Sid, request)) {
             return "redirect:/dashboard";
         }
+        if (isArchived(Sid, request)) {
+            return "redirect:/Asessions/" + Sid + "/movies/archived";
+        }
         MovieInformation movie = findMovieInformation(id);
 
         Integer voter = CurrentUserAdvice.currentUserId(request);
@@ -264,6 +296,9 @@ public class movieController {
     public String inviteUsers(@PathVariable long Sid, @RequestParam String username, HttpServletRequest request, RedirectAttributes redirectAttributes) {
         if (!isInvited(Sid, request)) {
             return "redirect:/dashboard";
+        }
+        if (isArchived(Sid, request)) {
+            return "redirect:/Asessions/" + Sid + "/movies/archived";
         }
         SessionInformation session = SessionRepository.findById(Sid)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Session not found"));
@@ -317,6 +352,9 @@ public class movieController {
         if (!isInvited(Sid, request)) {
             return "redirect:/dashboard";
         }
+        if (isArchived(Sid, request)) {
+            return "redirect:/Asessions/" + Sid + "/movies/archived";
+        }
         SessionInformation session = SessionRepository.findById(Sid)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Session not found"));
         checkIsHost(session, request);
@@ -335,6 +373,9 @@ public class movieController {
         if (!isInvited(Sid, request)) {
             return "redirect:/dashboard";
         }
+        if (isArchived(Sid, request)) {
+            return "redirect:/Asessions/" + Sid + "/movies/archived";
+        }
         Integer voter = CurrentUserAdvice.currentUserId(request);
         Optional<Vote> existingVote = Optional.empty();
         if (voter != null) {
@@ -348,5 +389,101 @@ public class movieController {
             MovieRepository.save(movie);
         }
         return "redirect:/Asessions/" + Sid + "/movies/main";
+    }
+
+    @GetMapping("/Asessions/{Sid}/movies/archived") 
+    public String closeSession(@PathVariable long Sid, HttpServletRequest request, Model model) {
+        if (!isInvited(Sid, request)) {
+            return "redirect:/dashboard";
+        }
+        SessionInformation session = SessionRepository.findById(Sid).orElseThrow();
+
+        if (!session.getSessionEnded()) {
+            return "redirect:/Asessions/" + Sid + "/movies/main"; 
+        }
+
+        MovieInformation winner = null;
+        if (session.getWinningMovie() != null) {
+            winner = MovieRepository.findById(session.getWinningMovie()).orElse(null);
+        }
+
+        List<Vote> votes = MovieVoteRepository.findBySessionId(Sid);
+        List<String> voteBreakdown = new ArrayList<>();
+        for (Vote vote : votes) {
+            String voterUsername = "Unknown";
+            String voterDisplayName = "Unknown";
+            Optional<users> voterOpt = UsersRepository.findById(vote.getUserId().intValue());
+            if (voterOpt.isPresent()) {
+                voterUsername = voterOpt.get().getUsername();
+                voterDisplayName = voterOpt.get().getDisplayname();
+            }
+            MovieInformation movie = MovieRepository.findById(vote.getMovieId()).orElse(null);
+            String movieName = "Unknown Movie";
+            if (movie != null) {
+                movieName = movie.getMovieTitle();
+            }
+            voteBreakdown.add(voterDisplayName + " (@" +voterUsername+ ") voted for " + movieName + ". ");
+        }
+
+        model.addAttribute("Asession", session);
+        model.addAttribute("winner", winner);
+        model.addAttribute("voteBreakdown", voteBreakdown);
+        return "Asessions/archived";
+    }
+
+    @PostMapping("/Asessions/{Sid}/end")
+    public String endSession(@PathVariable long Sid, HttpServletRequest request, RedirectAttributes redirectAttributes) {
+        if (!isInvited(Sid, request)) {
+            return "redirect:/dashboard";
+        }
+        SessionInformation session = SessionRepository.findById(Sid)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Session not found"));
+        checkIsHost(session, request);
+
+        if (session.getSessionEnded()) {
+            return "redirect:/Asessions/" + Sid + "/movies/archived"; 
+        }
+
+        List<MovieInformation> movies = MovieRepository.findBySession(session);
+
+        if (movies.size() < 1) {
+            redirectAttributes.addFlashAttribute("errorMessage", "You cannot archive an empty session.");
+            return "redirect:/Asessions/" + Sid;
+        }
+
+        List<MovieInformation> topMovies =  new ArrayList<>();
+        int maxVotes = -1;
+        Random random = new Random();
+        for (MovieInformation movie : movies) {
+            if (movie.getMovieVoteCount() > maxVotes) {
+                maxVotes = movie.getMovieVoteCount();
+                topMovies.clear();
+                topMovies.add(movie);
+            }
+            else if (movie.getMovieVoteCount() == maxVotes) {
+                topMovies.add(movie);
+            }
+        }
+        MovieInformation winner = null;
+        if (!topMovies.isEmpty()) {
+            winner = topMovies.get(random.nextInt(topMovies.size()));
+        }
+
+        if (winner != null) {
+            session.setWinningMovie(winner.getUid());
+        }
+
+        session.setSessionEnded(true);
+        SessionRepository.save(session);
+        return "redirect:/Asessions/" + Sid + "/movies/archived";
+    }
+
+    public boolean isArchived(long Sid, HttpServletRequest request) {
+        SessionInformation session = SessionRepository.findById(Sid)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Session not found"));
+        if (session.getSessionEnded()) {
+            return true;
+        }
+        return false;
     }
 }

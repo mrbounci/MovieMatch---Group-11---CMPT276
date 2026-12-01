@@ -7,4 +7,6 @@ import java.util.List;
 
 public interface SessionRepository extends JpaRepository<SessionInformation, Long> {
     List<SessionInformation> findBySessionTitle(String sessionTitle);
+    List<SessionInformation> findBySessionEndedTrue();
+    List<SessionInformation> findBySessionEndedFalse();
 }

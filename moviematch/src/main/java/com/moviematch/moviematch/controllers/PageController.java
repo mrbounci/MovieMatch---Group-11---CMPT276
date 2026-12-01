@@ -52,7 +52,9 @@ public class PageController {
         int sessionCount = 0;
         int hostingCount = 0;
         for (SessionInformation session : sessionRepo.findAll()) {
-            sessionCount++;
+            if (movieController.isInvited(session.getUid(), request)) {
+                sessionCount++;
+            }
             if (session.isHostedBy(userId)) {
                 hostingCount++;
             }

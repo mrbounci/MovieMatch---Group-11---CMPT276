@@ -1,11 +1,6 @@
 package com.moviematch.moviematch.sessionmodels;
 
 import jakarta.persistence.*;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
@@ -25,6 +20,12 @@ public class SessionInformation {
     @Size(max = 1000, message = "Optional: Describe the movie, or Reasons to vote")
     private String sessionBlurb;
 
+    @Column(name = "session_ended", nullable = false)
+    private boolean sessionEnded;
+
+    @Column(name = "winning_movie", nullable = true)
+    private Long winningMovie;
+
     // The user (users.uid) who created this session. They are its HOST.
     // Null for sessions created before hosts existed.
     private Integer hostId;
@@ -32,9 +33,11 @@ public class SessionInformation {
     public SessionInformation(){
 
     }
-    public SessionInformation(String sessionTitle, String sessionBlurb) {
+    public SessionInformation(String sessionTitle, String sessionBlurb, boolean sessionEnded, Long winningMovie) {
         this.sessionTitle = sessionTitle;
         this.sessionBlurb = sessionBlurb;
+        this.sessionEnded = sessionEnded;
+        this.winningMovie = winningMovie;
     }
 
     public long getUid() {
@@ -67,6 +70,19 @@ public class SessionInformation {
 
     public void setHostId(Integer hostId) {
         this.hostId = hostId;
+    }
+
+    public boolean getSessionEnded() {
+        return sessionEnded;
+    }
+    public void setSessionEnded(boolean sessionEnded) {
+        this.sessionEnded = sessionEnded;
+    }
+    public Long getWinningMovie() {
+        return winningMovie;
+    }
+    public void setWinningMovie(Long winningMovie) {
+        this.winningMovie = winningMovie;
     }
 
     // True if this user is the host of the session.

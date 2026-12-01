@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Archived Session</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<nav th:replace="~{fragments/nav :: nav}"></nav>
+<main>
+    <h1 th:text="${Asession.sessionTitle + ' (archived)'}" style="text-align: center;">Session Title (archived)</h1>
+    <div th:if="${winner != null}" style="text-align: center;">
+        <p>
+            🎉 The winner is <strong th:text="${winner.movieTitle}">Movie Title</strong>! Happy watching and don't forget the popcorn! 🎉
+        </p>
+        <div class="movie-poster-container" style="margin-bottom: 20px;">
+        <img th:if="${!#strings.isEmpty(winner.moviePosterUrl)}"
+            th:src="${winner.moviePosterUrl}"
+            alt="Movie Poster"
+            style="max-width: 185px; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.1);" />
+        </div>
+    </div>
+    <table style="width: 100%; border-collapse: collapse;">
+        <thead>
+            <tr>
+                <th style="text-align: center !important; font-weight: bold !important;">Voting Choices</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr th:each="vote : ${voteBreakdown}">
+                <td th:text="${vote}" style="text-align: center !important;">Unknown User voted for Unknown Movie</td>
+            </tr>
+        </tbody>
+    </table>
+    <p th:if="${isAdmin or Asession.canBeManagedBy(currentUserId)}">
+        <a th:href="@{/Asessions/{id}/delete(id=${Asession.uid})}">Delete</a>
+    </p>
+    <p><a th:href="@{/dashboard}">Back to sessions</a></p>
+</main>
+</html>

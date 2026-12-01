@@ -36,8 +36,10 @@
                     <th:block th:if="${card.movieCount == 0}">No movies suggested yet.</th:block>
                     <th:block th:if="${card.movieCount > 0}">
                         <span th:text="${card.movieCount == 1 ? '1 movie.' : card.movieCount + ' movies.'}">4 movies.</span>
-                        <span th:if="${card.leadingMovie != null}"
+                        <span th:if="${card.leadingMovie != null and !card.session.sessionEnded}"
                               th:text="${card.leadingMovie + ' is winning with ' + (card.leadingVotes == 1 ? '1 vote.' : card.leadingVotes + ' votes.')}">Alien is winning with 3 votes.</span>
+                        <span th:if="${card.leadingMovie != null and card.session.sessionEnded}"
+                              th:text="${card.leadingMovie + ' has won with ' + (card.leadingVotes == 1 ? '1 vote.' : card.leadingVotes + ' votes.')}">Alien is winning with 3 votes.</span>
                         <span class="muted" th:if="${card.leadingMovie == null}">No votes yet.</span>
                     </th:block>
                 </p>
@@ -45,14 +47,20 @@
             </div>
             <!-- host-only controls -->
             <div class="session-actions">
-                <a class="btn btn-small" th:href="@{/Asessions/{id}/movies/main(id=${card.session.uid})}">Open voting</a>
-                <a class="btn btn-secondary btn-small" th:href="@{/Asessions/{id}/edit(id=${card.session.uid})}">Edit</a>
-                <form method="post"
-                      th:action="@{/Asessions/{id}/movies/reset(id=${card.session.uid})}"
-                      onsubmit="return confirm('Set every vote in this session back to 0?');">
-                    <button type="submit" class="btn-secondary btn-small">Reset votes</button>
-                </form>
-                <a class="btn btn-danger btn-small" th:href="@{/Asessions/{id}/delete(id=${card.session.uid})}">Delete</a>
+                <th:block th:if="${!card.session.sessionEnded}">
+                    <a class="btn btn-small" th:href="@{/Asessions/{id}/movies/main(id=${card.session.uid})}">Open voting</a>
+                    <a class="btn btn-secondary btn-small" th:href="@{/Asessions/{id}/edit(id=${card.session.uid})}">Edit</a>
+                    <form method="post"
+                        th:action="@{/Asessions/{id}/movies/reset(id=${card.session.uid})}"
+                        onsubmit="return confirm('Set every vote in this session back to 0?');">
+                        <button type="submit" class="btn-secondary btn-small">Reset votes</button>
+                    </form>
+                    <a class="btn btn-danger btn-small" th:href="@{/Asessions/{id}/delete(id=${card.session.uid})}">Delete</a>
+                </th:block>
+                
+                <th:block th:if="${card.session.sessionEnded}">
+                    <a class="btn btn-small" th:href="@{/Asessions/{id}/movies/archived(id=${card.session.uid})}">View</a>
+                </th:block>
             </div>
         </li>
     </ul>

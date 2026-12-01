@@ -1,13 +1,15 @@
 package com.moviematch.moviematch.recommendations;
 
 import com.moviematch.moviematch.moviemodels.GENRE;
+import com.moviematch.moviematch.moviemodels.MovieInformation;
+import com.moviematch.moviematch.moviemodels.MovieRepository;
 import com.moviematch.moviematch.reviews.MovieReview;
 import com.moviematch.moviematch.reviews.MovieReviewRepository;
 import com.moviematch.moviematch.tmdb.TmdbClient;
 import com.moviematch.moviematch.tmdb.TmdbMovie;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestClientException;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -23,11 +25,24 @@ public class RecommendationService {
     private static final int MAX_RESULTS = 8;
     private final MovieReviewRepository reviewRepository;
     private final TmdbClient tmdbClient;
+    // used to count the rating a user gives a movie when they suggest it,
+    // and to save TMDB ids we look up for typed-in movies. Null in unit tests.
+    private final MovieRepository movieRepository;
+
     public RecommendationService(
             MovieReviewRepository reviewRepository,
             TmdbClient tmdbClient) {
+        this(reviewRepository, tmdbClient, null);
+    }
+
+    @Autowired
+    public RecommendationService(
+            MovieReviewRepository reviewRepository,
+            TmdbClient tmdbClient,
+            MovieRepository movieRepository) {
         this.reviewRepository = reviewRepository;
         this.tmdbClient = tmdbClient;
+        this.movieRepository = movieRepository;
     }
     public List<TmdbMovie> recommendForUser(Integer userId) {
         return recommendDetailedForUser(userId).stream()
@@ -38,8 +53,12 @@ public class RecommendationService {
         if (userId == null || !tmdbClient.isConfigured()) {
             return List.of();
         }
-        List<MovieReview> allReviews =
-                reviewRepository.findByAuthorUserIdOrderByUidDesc(userId);
+        List<MovieReview> allReviews = ratingsForUser(userId);
+        for (MovieReview review : allReviews) {
+            if (review.getRating() != null && review.getRating() >= 8) {
+                findMissingTmdbId(review.getMovie());
+            }
+        }
         Map<Long, MovieReview> uniqueReviews = new LinkedHashMap<>();
         Map<Long, MovieReview> sourceReviews = new LinkedHashMap<>();
         List<MovieReview> manualReviews = new ArrayList<>();
@@ -120,7 +139,7 @@ public class RecommendationService {
                     candidate.points += points;
                     candidate.sourceMovieIds.add(tmdbId);
                 }
-            } catch (RestClientException exception) {
+            } catch (RuntimeException exception) {
             }
         }
         if (candidates.size() < MAX_RESULTS) {
@@ -139,7 +158,7 @@ public class RecommendationService {
                         }
                     }
                 }
-            } catch (RestClientException exception) {
+            } catch (RuntimeException exception) {
             }
         }
         List<ScoredMovie> ranked = new ArrayList<>(candidates.values());
@@ -189,6 +208,67 @@ public class RecommendationService {
                 ))
                 .toList();
         }
+    // The user's reviews, plus the rating they gave each movie they suggested.
+    // A suggestion counts like a review unless they also reviewed that movie.
+    // The suggestion ratings are not saved as reviews; they only exist here.
+    public List<MovieReview> ratingsForUser(Integer userId) {
+        List<MovieReview> ratings = new ArrayList<>(
+                reviewRepository.findByAuthorUserIdOrderByUidDesc(userId));
+        if (movieRepository == null) {
+            return ratings;
+        }
+        Set<Long> reviewedMovies = new HashSet<>();
+        for (MovieReview review : ratings) {
+            if (review.getMovie() != null) {
+                reviewedMovies.add(review.getMovie().getUid());
+            }
+        }
+        for (MovieInformation movie : movieRepository.findByAddedByUserId(userId)) {
+            int rating = movie.getMovieRating();
+            if (rating < 1 || rating > 10 || reviewedMovies.contains(movie.getUid())) {
+                continue;
+            }
+            MovieReview fromSuggestion = new MovieReview();
+            fromSuggestion.setUid(-movie.getUid()); // negative so it never matches a real review
+            fromSuggestion.setMovie(movie);
+            fromSuggestion.setAuthorUserId(userId);
+            fromSuggestion.setRating(rating);
+            ratings.add(fromSuggestion);
+        }
+        return ratings;
+    }
+
+    // Movies typed in by hand have no TMDB id, so TMDB can't recommend anything
+    // for them. Look the title up once and save the id on the movie.
+    private void findMissingTmdbId(MovieInformation movie) {
+        if (movie == null || movie.getTmdbMovieId() != null
+                || movie.getMovieTitle() == null || movie.getMovieTitle().isBlank()) {
+            return;
+        }
+        try {
+            List<TmdbMovie> results = tmdbClient.search(movie.getMovieTitle().trim());
+            if (results == null || results.isEmpty()) {
+                return;
+            }
+            TmdbMovie best = results.get(0);
+            for (TmdbMovie result : results) {
+                boolean sameTitle = result.getTitle().equalsIgnoreCase(movie.getMovieTitle().trim());
+                boolean sameYear = movie.getMovieYear() == null || movie.getMovieYear().isBlank()
+                        || movie.getMovieYear().equals(result.getYear());
+                if (sameTitle && sameYear) {
+                    best = result;
+                    break;
+                }
+            }
+            movie.setTmdbMovieId(best.getId());
+            if (movieRepository != null) {
+                movieRepository.save(movie);
+            }
+        } catch (RuntimeException exception) {
+            // TMDB down: skip this movie for now
+        }
+    }
+
     private String reasonFor(
             ScoredMovie candidate,
             Map<Long, MovieReview> sourceReviews) {

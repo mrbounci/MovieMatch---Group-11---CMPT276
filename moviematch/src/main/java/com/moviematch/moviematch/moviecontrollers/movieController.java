@@ -109,6 +109,7 @@ public class movieController {
 
         MovieInformation movie = new MovieInformation();
         form.applyTo(movie); 
+        movie.setAddedByUserId(CurrentUserAdvice.currentUserId(request));
 
         if (form.getTmdbMovieId() != null && TmdbClient.isConfigured()) {
 

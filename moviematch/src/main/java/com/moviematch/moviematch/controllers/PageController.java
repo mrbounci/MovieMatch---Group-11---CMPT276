@@ -14,6 +14,9 @@ import com.moviematch.moviematch.sessionmodels.SessionInformation;
 import com.moviematch.moviematch.sessionmodels.SessionRepository;
 import com.moviematch.moviematch.recommendations.RecommendationDetail;
 import com.moviematch.moviematch.recommendations.RecommendationService;
+import com.moviematch.moviematch.reviews.MovieReview;
+import com.moviematch.moviematch.tmdb.TmdbClient;
+import com.moviematch.moviematch.tmdb.TmdbMovie;
 import com.moviematch.moviematch.moviecontrollers.movieController;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -28,12 +31,14 @@ public class PageController {
     private final SessionRepository sessionRepo;
     private final MovieRepository movieRepo;
     private final RecommendationService recommendations;
+    private final TmdbClient tmdb;
 
     public PageController(SessionRepository sessionRepo, MovieRepository movieRepo,
-                          RecommendationService recommendations) {
+                          RecommendationService recommendations, TmdbClient tmdb) {
         this.sessionRepo = sessionRepo;
         this.movieRepo = movieRepo;
         this.recommendations = recommendations;
+        this.tmdb = tmdb;
     }
 
     @GetMapping("/")
@@ -61,29 +66,57 @@ public class PageController {
             }
         }
 
-        // Picks are based on the user's review ratings. With no reviews yet the
-        // service returns popular movies instead. If TMDB is not set up or is down,
-        // the list is empty and the home page still works, just without this row.
+        // "Picked for you": only picks that came from the user's own 8+ reviews.
+        // RecommendationService pads its list with popular movies; those are left
+        // out here because the page has its own "Popular right now" row.
         List<RecommendationDetail> picks = new ArrayList<>();
         try {
-            picks = recommendations.recommendDetailedForUser(userId);
+            for (RecommendationDetail pick : recommendations.recommendDetailedForUser(userId)) {
+                if (!"Popular on TMDB".equals(pick.reason())) {
+                    picks.add(pick);
+                }
+            }
         } catch (Exception e) {
-            picks = new ArrayList<>();
+            System.out.println("Recommendations failed: " + e.getMessage());
         }
 
-        // true if at least one pick came from the user's own reviews
-        boolean personalized = false;
-        for (RecommendationDetail pick : picks) {
-            if (!"Popular on TMDB".equals(pick.reason())) {
-                personalized = true;
+        // "Popular right now": always shown (empty if TMDB is not set up or is down).
+        List<TmdbMovie> popular = new ArrayList<>();
+        try {
+            if (tmdb.isConfigured()) {
+                popular = tmdb.popular();
             }
+        } catch (Exception e) {
+            System.out.println("TMDB popular failed: " + e.getMessage());
         }
+
+        model.addAttribute("picks", picks);
+        model.addAttribute("popular", popular);
+        model.addAttribute("picksHint", picks.isEmpty() ? picksHint(userId) : null);
 
         model.addAttribute("sessionCount", sessionCount);
         model.addAttribute("hostingCount", hostingCount);
-        model.addAttribute("picks", picks);
-        model.addAttribute("personalized", personalized);
         return "home";
+    }
+
+    // Tells the user why "Picked for you" is empty, so they know what to do next.
+    private String picksHint(Integer userId) {
+        int highRatings = 0;
+        try {
+            for (MovieReview rating : recommendations.ratingsForUser(userId)) {
+                if (rating.getRating() != null && rating.getRating() >= 8) {
+                    highRatings++;
+                }
+            }
+        } catch (Exception e) {
+            return "We couldn't load your picks right now. Try again in a minute.";
+        }
+        if (highRatings == 0) {
+            return "Rate a movie 8/10 or higher, when you suggest it or in a review, "
+                    + "and we'll suggest similar ones here.";
+        }
+        return "We couldn't find movies similar to the ones you rated 8+ yet. "
+                + "Try rating another movie you liked.";
     }
 
     // The login form. It POSTs to /login, which LoginController handles.

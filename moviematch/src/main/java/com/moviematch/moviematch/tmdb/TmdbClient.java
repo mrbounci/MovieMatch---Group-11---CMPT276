@@ -137,13 +137,23 @@ public class TmdbClient {
 
         return result;
     }
-    @SuppressWarnings("unchecked")
+    // Movies TMDB recommends for this one. Newer or less-known movies often have no
+    // recommendations yet, so in that case we use TMDB's "similar movies" list instead.
     public List<TmdbMovie> recommendations(long tmdbMovieId) {
         if (!isConfigured() || tmdbMovieId <= 0) {
             return List.of();
         }
+        List<TmdbMovie> movies = movieList("/movie/{id}/recommendations", tmdbMovieId);
+        if (movies.isEmpty()) {
+            movies = movieList("/movie/{id}/similar", tmdbMovieId);
+        }
+        return movies;
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<TmdbMovie> movieList(String path, long tmdbMovieId) {
         Map<String, Object> body = http.get()
-                .uri(uri -> uri.path("/movie/{id}/recommendations")
+                .uri(uri -> uri.path(path)
                         .queryParam("language", "en-US")
                         .queryParam("page", 1)
                         .build(tmdbMovieId))
@@ -160,9 +170,8 @@ public class TmdbClient {
                 }
             }
         }
-
-    return movies;
-}
+        return movies;
+    }
 
 
         private static String roleFor(String job) {

@@ -45,14 +45,14 @@
             </p>
             <button type="submit">Post review</button>
         </form>
-        <p><a th:href="@{/Asessions/{Sid}/movies/{id}/reviews(Sid=${AsessionId},id=${movie.uid})}">Read all reviews</a></p>
+        <p><a class="btn btn-secondary" th:href="@{/Asessions/{Sid}/movies/{id}/reviews(Sid=${AsessionId},id=${movie.uid})}">Read all reviews</a></p>
 
         <!-- only the host can edit or remove movies -->
-        <p th:if="${isAdmin or Asession.canBeManagedBy(currentUserId)}">
-            <a th:href="@{/Asessions/{Sid}/movies/{id}/edit(Sid=${AsessionId},id=${movie.uid})}">Edit</a>
-            <a th:href="@{/Asessions/{Sid}/movies/{id}/delete(Sid=${AsessionId},id=${movie.uid})}">Delete</a>
+        <p class="button-row" th:if="${isAdmin or Asession.canBeManagedBy(currentUserId)}">
+            <a class="btn btn-secondary" th:href="@{/Asessions/{Sid}/movies/{id}/edit(Sid=${AsessionId},id=${movie.uid})}">Edit movie</a>
+            <a class="btn btn-danger" th:href="@{/Asessions/{Sid}/movies/{id}/delete(Sid=${AsessionId},id=${movie.uid})}">Delete movie</a>
         </p>
-        <p><a th:href="@{/Asessions/{Sid}/movies/main(Sid=${AsessionId})}">Back to movies</a></p>
+        <p><a class="back-link" th:href="@{/Asessions/{Sid}/movies/main(Sid=${AsessionId})}">&larr; Back to movies</a></p>
     </main>
 </body>
 </html>

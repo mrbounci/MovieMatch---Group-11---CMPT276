@@ -21,8 +21,18 @@
         </div>
     </div>
 
+    <!-- Join with a code (SessionPeopleController.join). /dashboard?code=K7P2QX fills it in. -->
+    <form method="post" class="join-form" th:action="@{/Asessions/join}">
+        <label for="join-code">Have a join code?</label>
+        <input id="join-code" name="code" type="text" required maxlength="12" placeholder="K7P2QX"
+               autocomplete="off" autocapitalize="characters" spellcheck="false"
+               th:value="${joinCode != null ? joinCode : param.code}">
+        <button type="submit">Join</button>
+    </form>
+    <div class="alert alert-error" th:if="${joinError}" th:text="${joinError}" role="alert"></div>
+
     <div class="empty" th:if="${#lists.isEmpty(sessions)}">
-        <p>Nobody has started a session yet.</p>
+        <p>You're not in any sessions yet. Start one, or ask a host for their join code.</p>
         <a class="btn" th:href="@{/Asessions/new}">Start the first one</a>
     </div>
 

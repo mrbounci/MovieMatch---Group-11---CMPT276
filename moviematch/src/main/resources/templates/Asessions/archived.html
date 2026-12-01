@@ -50,8 +50,8 @@
         </tbody>
     </table>
     <p th:if="${isAdmin or Asession.canBeManagedBy(currentUserId)}">
-        <a th:href="@{/Asessions/{id}/delete(id=${Asession.uid})}">Delete</a>
+        <a class="btn btn-danger" th:href="@{/Asessions/{id}/delete(id=${Asession.uid})}">Delete session</a>
     </p>
-    <p><a th:href="@{/dashboard}">Back to sessions</a></p>
+    <p><a class="back-link" th:href="@{/dashboard}">&larr; Back to sessions</a></p>
 </main>
 </html>

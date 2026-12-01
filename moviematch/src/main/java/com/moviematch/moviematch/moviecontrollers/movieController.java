@@ -36,6 +36,7 @@ import java.util.Optional;
 
 import com.moviematch.moviematch.tmdb.TmdbClient;
 import com.moviematch.moviematch.recommendations.MovieIdeas;
+import com.moviematch.moviematch.sessioncontrollers.JoinCodes;
 import org.springframework.beans.factory.annotation.Autowired;
 
 @Controller
@@ -59,6 +60,10 @@ public class movieController {
     // "Picked for you" / "Popular right now" rows at the top of the Submit a movie page
     @Autowired
     private MovieIdeas movieIdeas;
+
+    // join code shown on the invite page (sessioncontrollers/JoinCodes)
+    @Autowired
+    private JoinCodes joinCodes;
 
     @GetMapping("/Asessions/{Sid}/movies/new")
     public String newMovie(@PathVariable long Sid, Model model, HttpServletRequest request) {
@@ -205,6 +210,7 @@ public class movieController {
 
         model.addAttribute("AsessionId", Sid);
         model.addAttribute("Asession", session);
+        model.addAttribute("joinCode", joinCodes.codeFor(session));
         return "movies/invite";
     }
 

@@ -21,7 +21,13 @@
     </div>
 
     <div class="nav-user" th:if="${loggedIn}">
-        <a class="nav-name" th:href="@{/account}" th:text="${currentDisplayName}">Jacob</a>
+        <!-- your profile: avatar initial + name, styled as a button so it reads as clickable -->
+        <a class="nav-profile" th:href="@{/profile}" th:classappend="${#strings.startsWith(currentPath, '/profile') or currentPath == '/account'} ? 'active'"
+           title="Your profile">
+            <span class="nav-avatar" aria-hidden="true"
+                  th:text="${#strings.isEmpty(currentDisplayName)} ? '?' : ${#strings.toUpperCase(#strings.substring(currentDisplayName, 0, 1))}">J</span>
+            <span th:text="${currentDisplayName}">Jacob</span>
+        </a>
         <form method="post" th:action="@{/logout}">
             <button type="submit">Log out</button>
         </form>

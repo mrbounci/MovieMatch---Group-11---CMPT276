@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${personName} + ' - MovieMatch'">Profile - MovieMatch</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <script th:src="@{/js/poster-more.js}" defer></script>
+</head>
+<body>
+<nav th:replace="~{fragments/nav :: nav}"></nav>
+
+<main>
+    <!-- From ProfileController.profile(). On someone else's profile, lists only show
+         sessions you are both in. Votes only show on your own profile. -->
+    <header class="profile-head">
+        <span class="avatar" aria-hidden="true" th:text="${#strings.toUpperCase(#strings.substring(personName, 0, 1))}">J</span>
+        <div class="profile-name">
+            <h1>
+                <span th:text="${personName}">Jacob</span>
+                <span class="tag" th:if="${person.admin}">Admin</span>
+            </h1>
+            <p class="muted" th:text="'@' + ${person.username}">@jacob</p>
+            <p class="profile-likes" th:unless="${#lists.isEmpty(favouriteGenres)}">
+                Likes <span th:text="${#strings.listJoin(favouriteGenres, ', ')}">Sci-Fi, Thriller</span>
+            </p>
+        </div>
+        <a class="btn btn-secondary btn-small" th:if="${isMe}" th:href="@{/account}">Account settings</a>
+    </header>
+
+    <dl class="stat-row">
+        <div><dt>Sessions</dt><dd th:text="${sessionCount}">6</dd></div>
+        <div><dt>Hosting</dt><dd th:text="${hostingCount}">2</dd></div>
+        <div><dt>Movies suggested</dt><dd th:text="${suggestedCount}">14</dd></div>
+        <div><dt>Reviews</dt><dd th:text="${reviewCount}">5</dd></div>
+        <div th:if="${isMe}"><dt>Votes</dt><dd th:text="${voteCount}">4</dd></div>
+        <div><dt>Average rating</dt><dd th:text="${averageRating != null ? averageRating + '/10' : '–'}">7.8/10</dd></div>
+    </dl>
+
+    <section class="profile-section">
+        <h2 th:text="${isMe} ? 'Your sessions' : 'Sessions you share'">Your sessions</h2>
+        <p class="empty-hint" th:if="${#lists.isEmpty(sessions)}"
+           th:text="${isMe} ? 'You are not in any sessions yet. Start one from the Sessions tab, or join with a code.' : 'You are not in any sessions together yet.'">No sessions.</p>
+        <ul class="profile-list" th:unless="${#lists.isEmpty(sessions)}">
+            <li th:each="entry : ${sessions}">
+                <a th:href="${entry.session().sessionEnded}
+                            ? @{/Asessions/{id}/movies/archived(id=${entry.session().uid})}
+                            : @{/Asessions/{id}/movies/main(id=${entry.session().uid})}"
+                   th:text="${entry.session().sessionTitle}">Friday movie night</a>
+                <span class="tag" th:if="${entry.hosting()}">Host</span>
+                <span class="muted" th:if="${entry.session().sessionEnded}"
+                      th:text="${entry.winner() != null} ? 'Ended. ' + ${entry.winner()} + ' won.' : 'Ended.'">Ended. Alien won.</span>
+            </li>
+        </ul>
+    </section>
+
+    <section class="profile-section">
+        <h2>Movies suggested</h2>
+        <p class="empty-hint" th:if="${#lists.isEmpty(suggested)}"
+           th:text="${isMe} ? 'Movies you suggest in a session show up here.' : 'No suggestions in your shared sessions yet.'">None yet.</p>
+        <ul class="poster-row" data-show="8" th:unless="${#lists.isEmpty(suggested)}">
+            <li th:each="movie : ${suggested}">
+                <a th:href="@{/Asessions/{Sid}/movies/{id}(Sid=${movie.session.uid}, id=${movie.uid})}"
+                   th:title="${movie.movieTitle}">
+                    <img th:if="${movie.moviePosterUrl != null and !#strings.isEmpty(movie.moviePosterUrl)}"
+                         th:src="${movie.moviePosterUrl}" th:alt="${movie.movieTitle}" loading="lazy">
+                    <span class="poster-blank" th:if="${movie.moviePosterUrl == null or #strings.isEmpty(movie.moviePosterUrl)}"
+                          th:text="${movie.movieTitle}">No poster</span>
+                </a>
+                <span class="poster-title" th:text="${movie.movieTitle}">Alien</span>
+                <span class="poster-sub" th:text="${movie.movieRating > 0} ? ${movie.movieRating} + '/10' : ${movie.movieYear}">9/10</span>
+                <span class="poster-reason" th:text="${movie.session.sessionTitle}">Friday movie night</span>
+            </li>
+        </ul>
+    </section>
+
+    <section class="profile-section">
+        <h2>Recent reviews</h2>
+        <p class="empty-hint" th:if="${#lists.isEmpty(reviews)}"
+           th:text="${isMe} ? 'Open a movie in a session to review it. Reviews of 8/10 or higher also shape your picks on Home.' : 'No reviews in your shared sessions yet.'">None yet.</p>
+        <ul class="profile-list review-list" th:unless="${#lists.isEmpty(reviews)}">
+            <li th:each="review : ${reviews}">
+                <div>
+                    <a th:href="@{/Asessions/{Sid}/movies/{id}/reviews(Sid=${review.movie.session.uid}, id=${review.movie.uid})}"
+                       th:text="${review.movie.movieTitle}">Alien</a>
+                    <span class="rating" th:text="${review.rating} + '/10'">9/10</span>
+                </div>
+                <p class="review-text" th:text="${#strings.abbreviate(review.reviewText, 160)}">Still scary.</p>
+            </li>
+        </ul>
+    </section>
+
+    <section class="profile-section" th:if="${isMe}">
+        <h2>Your recent votes</h2>
+        <p class="muted">Only you can see this.</p>
+        <p class="empty-hint" th:if="${#lists.isEmpty(votes)}">You haven't voted yet. Open a session and vote for a movie.</p>
+        <ul class="profile-list" th:unless="${#lists.isEmpty(votes)}">
+            <li th:each="vote : ${votes}">
+                <span th:text="${vote.movie().movieTitle}">Alien</span>
+                <span class="muted">in</span>
+                <a th:href="${vote.session().sessionEnded}
+                            ? @{/Asessions/{id}/movies/archived(id=${vote.session().uid})}
+                            : @{/Asessions/{id}/movies/main(id=${vote.session().uid})}"
+                   th:text="${vote.session().sessionTitle}">Friday movie night</a>
+            </li>
+        </ul>
+    </section>
+</main>
+</body>
+</html>

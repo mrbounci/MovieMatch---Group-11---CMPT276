@@ -1,21 +1,86 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
-    <title>Invite Other Users</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Invite people - MovieMatch</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
 <body>
 <nav th:replace="~{fragments/nav :: nav}"></nav>
-    <main>
-        <h1>Invite a User</h1>
-        <p th:if="${doesNotExistError}" th:text="${doesNotExistError}" style="color: red;"></p>
-        <p th:if="${InSessionError}" th:text="${InSessionError}" style="color: red;"></p>
-        <form method="post"
-        th:action="@{/Asessions/{Sid}/movies/invite(Sid=${AsessionId})}">
-        <input id="username" name="username" type="text" required placeholder="Enter username">
-        <p></p>
-        <button type="submit">Invite User</button>
+<main>
+    <!-- From movieController.invite(): ${Asession}, ${AsessionId}, ${joinCode}. People come from ${@people}. -->
+    <p><a class="back-link" th:href="@{/Asessions/{Sid}/movies/main(Sid=${AsessionId})}">&larr; Back to the session</a></p>
+    <h1>Invite people to <span th:text="${Asession.sessionTitle}">Friday movie night</span></h1>
+
+    <div class="alert alert-success" th:if="${codeChanged}">New code made. The old code no longer works.</div>
+    <div class="alert alert-success" th:if="${removed}">Removed from the session.</div>
+    <div class="alert alert-error" th:if="${peopleError}" th:text="${peopleError}"></div>
+
+    <section class="invite-block">
+        <h2>Share a join code</h2>
+        <p class="muted">Anyone with this code can join from their Sessions page.</p>
+        <div class="join-code-box">
+            <span class="join-code" id="join-code" th:text="${joinCode}">K7P2QX</span>
+            <button type="button" class="btn btn-secondary btn-small copy-btn" data-copy="code">Copy code</button>
+            <button type="button" class="btn btn-secondary btn-small copy-btn" data-copy="link"
+                    th:data-path="@{/dashboard(code=${joinCode})}">Copy link</button>
+            <span class="copy-status" role="status" aria-live="polite"></span>
+        </div>
+        <form method="post" th:action="@{/Asessions/{Sid}/code/new(Sid=${AsessionId})}"
+              onsubmit="return confirm('Make a new code? The current one will stop working.');">
+            <button type="submit" class="btn-link">Make a new code</button>
         </form>
-    </main>
+    </section>
+
+    <section class="invite-block">
+        <h2>Invite by username</h2>
+        <div class="alert alert-error" th:if="${doesNotExistError}" th:text="${doesNotExistError}"></div>
+        <div class="alert alert-error" th:if="${InSessionError}" th:text="${InSessionError}"></div>
+        <form method="post" class="inline-form"
+              th:action="@{/Asessions/{Sid}/movies/invite(Sid=${AsessionId})}">
+            <label for="username" class="visually-hidden">Username</label>
+            <input id="username" name="username" type="text" required placeholder="Username" autocomplete="off">
+            <button type="submit">Invite</button>
+        </form>
+    </section>
+
+    <section class="invite-block" th:with="people=${@people.inSession(AsessionId)}">
+        <h2>In this session (<span th:text="${#lists.size(people)}">3</span>)</h2>
+        <ul class="people-list">
+            <li th:each="member : ${people}">
+                <a th:href="@{/profile/{id}(id=${member.uid})}" th:text="${member.displayname ?: member.username}">Colin</a>
+                <span class="muted" th:text="'@' + ${member.username}">@colin</span>
+                <span class="tag" th:if="${Asession.isHostedBy(member.uid)}">Host</span>
+                <form method="post" th:unless="${Asession.isHostedBy(member.uid)}"
+                      th:action="@{/Asessions/{Sid}/members/{u}/remove(Sid=${AsessionId}, u=${member.uid})}"
+                      class="confirm-form" th:data-confirm="'Remove ' + ${member.username} + ' from this session?'">
+                    <button type="submit" class="btn-link">Remove</button>
+                </form>
+            </li>
+        </ul>
+    </section>
+</main>
+<script>
+    document.querySelectorAll(".confirm-form").forEach(function (form) {
+        form.addEventListener("submit", function (event) {
+            if (!confirm(form.dataset.confirm)) {
+                event.preventDefault();
+            }
+        });
+    });
+    document.querySelectorAll(".copy-btn").forEach(function (button) {
+        button.addEventListener("click", function () {
+            const code = document.getElementById("join-code").textContent.trim();
+            const text = button.dataset.copy === "link" ? location.origin + button.dataset.path : code;
+            const status = document.querySelector(".copy-status");
+            navigator.clipboard.writeText(text).then(function () {
+                status.textContent = button.dataset.copy === "link" ? "Link copied" : "Code copied";
+            }, function () {
+                status.textContent = text;
+            });
+        });
+    });
+</script>
 </body>
 </html>
